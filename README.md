@@ -11,10 +11,12 @@
 OrangeFox совпали все четыре контрольные суммы. [Отчёт](docs/reports/stage-3.md).
 Запуск ALT и работа Phosh на телефоне пока не проверены.
 
-Этапы 0 и 2 закрыты. На этапе 1 профиль ALT Mobile 11.0 `def` собран
+Этапы 0, 2 и 4 закрыты. На этапе 1 профиль ALT Mobile 11.0 `def` собран
 в QEMU/HVF на M1. Состав 1716 пакетов совпал с официальным образом.
 Для приёмки нужен повтор на нативном Linux aarch64. Путь A выбран для
 пробы из RAM. Прошивка, загрузка Android и стирание данных исключены.
+На этапе 4 собраны полный и RAM-варианты ядра 6.16.9, DTB и модули;
+это проверка сборки, а не запуск на телефоне. См. [docs/kernel.md](docs/kernel.md).
 
 ## Документы
 
@@ -31,6 +33,7 @@ OrangeFox совпали все четыре контрольные суммы. 
 - [docs/reports/stage-0.md](docs/reports/stage-0.md) — отчёт по этапу 0.
 - [docs/build-environment.md](docs/build-environment.md) — среда сборки и
   закреплённые входы этапа 1.
+- [docs/kernel.md](docs/kernel.md) — собранное ядро 6.16.9, DTB и модули.
 - [docs/reports/stage-1.md](docs/reports/stage-1.md) — отчёт по этапу 1.
 - [Архивный порт Nura](docs/nura-baseline.md) и [отчёт по этапу 2](docs/reports/stage-2.md).
 - [Карточка телефона](docs/device-info.md) и [возврат в OrangeFox](docs/recovery.md).

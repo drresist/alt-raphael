@@ -17,6 +17,11 @@
   цели `stage1-inputs`, `stage1-build`, `stage1-verify`,
   `kernel-toolchain-info`.
 - Проверка `scripts/validate_stage1.py`: манифест и документация согласованы.
+- Этап 4: `docs/kernel.md`, `configs/stage4.json`, `kernel/config/`,
+  `kernel/raphael-ram.dts`, `kernel/patches/`,
+  `scripts/stage4/{fetch_source.py,build_kernel.sh}`,
+  `scripts/validate_stage4.py`, `tests/test_stage4.py` и цель
+  `stage4-verify`.
 
 ### Changed
 
@@ -42,6 +47,10 @@
 - Удалено допущение, что базовое ядро — mainline.
 
 ### Stage status
+
+- 2026-12-22. Этап 4 закрыт для сборки: downstream 6.16.9 собран в полном
+  и RAM-вариантах, DTB проверен, модули соответствуют ядру, две чистые
+  сборки совпали. На устройстве не проверялось.
 
 - 2026-12-22. На этапе 3 прошли проверка загрузки из RAM по пути A и
   контрольный возврат в OrangeFox с полной сверкой четырёх разделов.

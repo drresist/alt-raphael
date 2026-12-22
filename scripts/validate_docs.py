@@ -52,6 +52,18 @@ REQUIRED = [
     "docs/adr/0002-aarch64-build-environment.md",
     "docs/adr/0003-boot-and-recovery.md",
     "docs/adr/0004-archived-nura-baseline.md",
+    "docs/kernel.md",
+    "docs/reports/stage-4.md",
+    "configs/stage4.json",
+    "scripts/validate_stage4.py",
+    "scripts/stage4/fetch_source.py",
+    "scripts/stage4/build_kernel.sh",
+    "tests/test_stage4.py",
+    "kernel/config/full.config",
+    "kernel/config/ram.config",
+    "kernel/config/qemu-test.config",
+    "kernel/raphael-ram.dts",
+    "kernel/patches/0001-arm64-dts-qcom-add-raphael-ram-dtb.patch",
 ]
 LINK_START_RE = re.compile(r"!?\[[^\]]*\]\(")
 REF_DEF_RE = re.compile(r"^\s*\[[^\]]+\]:\s*<?([^>\s]+)>?")
