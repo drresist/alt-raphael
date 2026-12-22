@@ -1,18 +1,36 @@
 SHELL := /bin/sh
 .DEFAULT_GOAL := help
 
-.PHONY: help validate doctor
+.PHONY: help validate doctor stage1-verify stage1-inputs stage1-build kernel-toolchain-info
 
 help:
 	@printf '%s\n' \
 		'ALT Mobile raphael — доступные цели:' \
-		'  make validate — проверить документацию и локальные ссылки' \
+		'  make validate — проверить документы, манифесты и тесты' \
 		'  make doctor   — показать состояние хоста для будущей сборки' \
+		'  make stage1-verify — проверить манифест этапа 1' \
+		'  make stage1-inputs — скачать и проверить входы этапа 1' \
+		'  make stage1-build — собрать def-профиль на Linux aarch64' \
+		'  make kernel-toolchain-info — показать кросс-тулчейн ядра' \
 		'  make help     — эта справка' \
-		'Полный набор целей сборки появится вместе со средой сборки.'
+		'См. docs/build-environment.md.'
 
 validate:
 	@python3 scripts/validate_docs.py
+	@python3 scripts/validate_stage1.py
+	@python3 -B -m unittest discover -s tests
 
 doctor:
 	@sh scripts/doctor.sh
+
+stage1-verify:
+	@python3 scripts/validate_stage1.py
+
+stage1-inputs:
+	@python3 scripts/stage1/fetch_inputs.py
+
+stage1-build:
+	@sh scripts/stage1/build_def.sh
+
+kernel-toolchain-info:
+	@python3 -c 'import json; print(json.dumps(json.load(open("configs/stage1.json"))["kernel_cross_toolchain"], ensure_ascii=False, indent=2))'

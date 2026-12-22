@@ -10,6 +10,13 @@
 - Базовые файлы репозитория: README, AGENTS, лицензия, `.gitignore`, Makefile.
 - Проверка документации `make validate` и CI-workflow для неё.
 - Отчёт по этапу 0: `docs/reports/stage-0.md`.
+- Этап 1: `docs/build-environment.md`, отчёт `docs/reports/stage-1.md`,
+  манифест `configs/stage1.json` и закоммиченные списки пакетов.
+- Скрипты этапа 1: `scripts/stage1/fetch_inputs.py`,
+  `scripts/stage1/provision_host.sh`, `scripts/stage1/build_def.sh`;
+  цели `stage1-inputs`, `stage1-build`, `stage1-verify`,
+  `kernel-toolchain-info`.
+- Проверка `scripts/validate_stage1.py`: манифест и документация согласованы.
 
 ### Changed
 
@@ -26,10 +33,16 @@
 
 ### Fixed
 
+- Валидатор принимает BLAKE2b-512, сверяет списки RPM по SHA256. Добавлены
+  тесты проверки среза и безопасной замены скачанного образа. Подготовка
+  стенда включает `kpartx` и HTTPS.
+
 - Удалено допущение, что для raphael доступна актуальная штатная конфигурация
   postmarketOS.
 - Удалено допущение, что базовое ядро — mainline.
 
 ### Stage status
 
-- 2026-12-22: этап 0 закрыт, начат этап 1.
+- 2026-12-22: этап 0 закрыт; этап 1 — `partial`: сборка и приглашение входа
+  подтверждены в QEMU/HVF (Linux aarch64-гость), нужен повтор на нативном
+  Linux aarch64 по ADR-0002.

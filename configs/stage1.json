@@ -1,0 +1,61 @@
+{
+  "stage": 1,
+  "date": "2026-12-22",
+  "arch": "aarch64",
+  "branch": "p11",
+  "profile": "def",
+  "target": "vm/alt-mobile-phosh-def.img.xz",
+  "mkimage_profiles": {
+    "url": "https://altlinux.space/mkimage-profiles/mkimage-profiles.git",
+    "ref": "next",
+    "commit": "84450a369c5b9f1d92618409ad1689da63fa3185"
+  },
+  "apt_snapshot": {
+    "date": "2026-03-21",
+    "url": "https://ftp.altlinux.org/pub/distributions/archive/p11/date/2026/03/21",
+    "components": ["aarch64 classic", "noarch classic"],
+    "indices_sha256": {
+      "aarch64/base/pkglist.classic.xz": "30402b8f62c22fdd648256c012f6e92ae9cf17b80b42467d7602ab6e96762f47",
+      "noarch/base/pkglist.classic.xz": "a8804bcf1f8bf455b914b57bb99b9d8b3038ed042d7ab0e249d01dbfcb45b706"
+    }
+  },
+  "official_image": {
+    "release": "11.0",
+    "file": "alt-mobile-phosh-def-11.0-aarch64.img.xz",
+    "url": "https://ftp.altlinux.org/pub/distributions/ALTLinux/p11/images/mobile/aarch64/alt-mobile-phosh-def-11.0-aarch64.img.xz",
+    "size_bytes": 1756102804,
+    "sha256": "89b414820b6e3e5dfee464464af2816abe177bff0ae780733bfd6e7b22c858cf",
+    "b2sum": "9b24133d75a7ba3d6b445e85a835bbc059ab9e8a22a1cff92a3b66035f9ad7a6d786535cc00084a3b8704ffa40a85bd7518589336c0c1c4dce2fed6aa7617eae",
+    "checksum_source": "https://ftp.altlinux.org/pub/distributions/ALTLinux/p11/images/mobile/aarch64/B2SUM"
+  },
+  "build_host_image": {
+    "file": "alt-p11-cloud-aarch64.qcow2",
+    "url": "https://ftp.altlinux.org/pub/distributions/ALTLinux/p11/images/cloud/aarch64/alt-p11-cloud-aarch64.qcow2",
+    "size_bytes": 628424704,
+    "sha256": "a9bfdf392cea5f60be6c0eb2335e3f19546fff67096448e172447cc1e527a73e",
+    "checksum_source": "https://ftp.altlinux.org/pub/distributions/ALTLinux/p11/images/cloud/aarch64/SHA256SUMS"
+  },
+  "kernel_cross_toolchain": {
+    "host_arch": "x86_64",
+    "target_arch": "aarch64",
+    "snapshot": "2026-03-21",
+    "packages": {
+      "gcc-aarch64-linux-gnu": "13.2.1-alt1",
+      "binutils-aarch64-linux-gnu": "2.41-alt1"
+    }
+  },
+  "build_host": {
+    "rpm_manifest": "configs/stage1-host-rpm-manifest.txt",
+    "rpm_manifest_sha256": "23881766feb3c4657ccde8f833e4786666c4928b602c46361251fab457aab7c9"
+  },
+  "result": {
+    "file": "alt-mobile-phosh-def-20261222-aarch64.img.xz",
+    "sha256": "7636f831328e5058894ed7e58851feb12891183a04806b005a40cac4016809c8",
+    "size_bytes": 1855688908,
+    "build_seconds": 4155,
+    "build_log_sha256": "f40ca0b35d3ac9d22dadd21af8bfed1d857363348bdc2f5dd3f130bd10fd4c89",
+    "image_rpm_manifest": "configs/stage1-image-rpm-manifest.txt",
+    "image_rpm_manifest_sha256": "9758d0cbe82cbb5b55981a4b41c47546595d4719d819fb7d5ce6bbb56836276c",
+    "matches_official_rpm_manifest": true
+  }
+}

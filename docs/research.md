@@ -3,6 +3,13 @@
 Черновик этапа 0. Источники и точные ревизии — в [sources.md](sources.md).
 На устройстве ничего не проверялось.
 
+После этапа 1 (2026-12-22): среда userspace закреплена — цель
+`vm/alt-mobile-phosh-def.img.xz`, `ARCH=aarch64`, `BRANCH=p11`,
+`mkimage-profiles` commit `84450a…`, срез p11 2026-03-21. Образ
+воспроизведён в QEMU/HVF на Apple M1 и дошёл до приглашения входа; это
+экспериментальный fallback, нативный Linux aarch64 ещё требуется для
+приёмки. Детали — в [build-environment.md](build-environment.md).
+
 ## Уже установлено
 
 - Устройство: Xiaomi Mi 9T Pro / Redmi K20 Pro, codename `xiaomi-raphael`,
@@ -41,9 +48,8 @@
 
 ## Что ещё нужно исследовать
 
-- ALT Mobile: точный commit `mkimage-profiles`, профиль/цель и состав пакетов
-  для aarch64, доступность готового нативного aarch64-раннера; совместимость
-  p11.
+- ALT Mobile: commit и цель закреплены на этапе 1; остаётся повторить сборку
+  на нативном Linux aarch64 и проверить совместимость с raphael.
 - Ядро: отличия downstream DTS/патчей от mainline, пригодность конфигурации
    6.16.9 для ALT, версия GCC/Clang и возможные ошибки сборки.
 - Firmware: полный перечень нужных файлов, пути извлечения из стока,

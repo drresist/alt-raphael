@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from collections.abc import Iterator
@@ -28,6 +29,15 @@ REQUIRED = [
     "docs/hardware-support.md",
     "docs/risks.md",
     "docs/archive/ROADMAP-v1.md",
+    "docs/build-environment.md",
+    "docs/reports/stage-0.md",
+    "docs/reports/stage-1.md",
+    "configs/stage1.json",
+    "scripts/validate_stage1.py",
+    "tests/test_stage1.py",
+    "scripts/stage1/build_def.sh",
+    "scripts/stage1/fetch_inputs.py",
+    "scripts/stage1/provision_host.sh",
     "docs/adr/0001-downstream-kernel-baseline.md",
     "docs/adr/0002-aarch64-build-environment.md",
     "docs/adr/0003-boot-and-recovery.md",
@@ -45,11 +55,15 @@ def check_required() -> list[str]:
 
 
 def iter_markdown() -> list[Path]:
-    return sorted(
-        p
-        for p in ROOT.rglob("*.md")
-        if ".git" not in p.parts and "node_modules" not in p.parts
-    )
+    # Local build trees can include complete third-party repositories.
+    files = []
+    for path, dirs, names in os.walk(ROOT):
+        skip = {".git", "node_modules", ".venv", "__pycache__"}
+        if Path(path) == ROOT:
+            skip.update({"artifacts", "build", "out", "linux"})
+        dirs[:] = [d for d in dirs if d not in skip]
+        files.extend(Path(path) / n for n in names if n.endswith(".md"))
+    return sorted(files)
 
 
 def iter_link_targets(line: str) -> Iterator[str]:
