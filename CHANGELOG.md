@@ -39,6 +39,10 @@
 - Этап 8: зафиксирована `docs/test-methods.md` — thermal zones и trip
   points из DTB, холодные старты, 30-минутная нагрузка, зарядка и критерии
   остановки до аппаратных проб.
+- Этап 8: `docs/reports/stage-8.md` — первая промежуточная P0-диагностика
+  образа `layout_variant=p0`; статусы обновлены в `docs/hardware-support.md`
+  (UFS/чтение, USB и SSH `pass`; экран `partial`; touchscreen `fail` с
+  root cause; зарядка и thermal `partial`).
 
 ### Changed
 
@@ -64,6 +68,14 @@
 - Удалено допущение, что базовое ядро — mainline.
 
 ### Stage status
+
+- 2026-12-23. Этап 8 — в работе: первая P0-диагностика на raphael
+  (`layout_variant=p0`, загрузка в ОЗУ). Загрузка, чтение UFS, USB и SSH
+  подтверждены логами; экран `partial`, touchscreen `fail` (нет
+  `goodix_gt9886_cfg_f11.bin` при выключенной прошивке Goodix), зарядка и
+  thermal `partial`. Запись в разделы не выполнялась, возврат в OrangeFox
+  после запуска не делался; этап не закрыт.
+  Отчёт — `docs/reports/stage-8.md`.
 
 - 2026-12-22. Этап 7 закрыт: ALT Mobile 11.0 впервые загружен на raphael
   (slim-вариант RAM-образа из этапа 6, 49.1 МБ initramfs). Systemd вышел

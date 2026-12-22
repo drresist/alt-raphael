@@ -21,20 +21,29 @@ IPv6 link-local с публичным ключом. `systemctl is-system-running
 `degraded` из-за `systemd-vconsole-setup`. После возврата в OrangeFox
 совпали SHA256 четырёх разделов.
 
+На [этапе 8](reports/stage-8.md) снята первая промежуточная P0-диагностика
+на образе с `layout_variant=p0` (SHA256
+`9938078384d0cd812f3ea8086dca65ac07037d40076a5f42b865da48a774a2a6`).
+Это одна загрузка в ОЗУ; запись в разделы не выполнялась, возврат в
+OrangeFox после неё ещё не делался. Read-only логи лежат в
+`artifacts/stage8/diagnostics-2026-12-23/` вне Git. Этап не закрыт.
+
 | P0-компонент | Наш статус ALT | Основание и ограничение |
 |---|---|---|
-| Загрузка | `pass` (RAM-вариант) | `6.16.9-alt-ram`, slim initramfs 49.1 МБ, multi-user за 8.87 с; обычный `boot.img` этапа 6 не поместился в область initrd |
-| Внутренняя память (UFS) | `untested` | UFS отключён в RAM DTB, `block devices = 0` |
-| Экран | `partial` | `simple-framebuffer` 1080×2340 и fbcon зарегистрированы; DRM, яркость и визуальная проверка не делались |
-| Touchscreen | `untested` | `i2c19` и панель отключены в RAM DTB |
-| USB | `pass` | `a600000.usb state=configured`, USB ACM+ECM, `usb0 169.254.42.1/24` |
-| SSH | `pass` | `sshd` active, `Accepted publickey for root`, IPv6 link-local через `usb0` |
-| Зарядка | `untested` | charger/fuel gauge отключены в RAM DTB |
-| Thermal control | `untested` | thermal zones и пороги ещё не проверялись |
+| Загрузка | `pass` (RAM, `layout_variant=p0`) | `artifacts/stage8/fastboot-test1.log:2-3` — `Sending`/`Booting OKAY`; `01-uname.txt:5` — `6.16.9-alt-raphael #1 SMP ... aarch64`; `12-journal.txt:846,851` — `multi-user.target` за 8.074 с; `03-systemd.txt:5,9` — `degraded` только из-за `systemd-vconsole-setup`. Один запуск, не три холодных старта |
+| Внутренняя память (UFS) | `pass` (чтение) | `05-block.txt:6,38-50` — `sda 53.5G` и `sdb`…`sde`; `11-dmesg.txt:585` — `[sda] Attached SCSI disk`; `14-ufs-read.txt:9-15` — `dd` 64 МиБ ×2, `rc=0`, 432 и 594 МБ/с. Запись не проверялась (в RAM-режиме запрещена). Тип контроллера требует уточнения: проба `ufshcd`, но модель `SDINDDH4-64G` — парт-номер SanDisk eMMC, не доказательство UFS |
+| Экран | `partial` | `08-display.txt:11-22` — `card0-DSI-1` connected/enabled, `fb0` `msmdrmfb` 1080×2340, backlight `ae94000.dsi.0`; `11-dmesg.txt:536,542,583` — msm bound/Initialized/msmdrmfb; `16-backlight.txt:5-9` — brightness 1024/2047, type `raw`. Текстовая консоль видна владельцу (наблюдение, не лог). `11-dmesg.txt:579-580` — `fb0: ... framebuffer is not in virtual address space`, требует разбора; яркость и визуальный контроль полностью не проверялись |
+| Touchscreen | `fail` | `09-input.txt:5-30` — только `pm8941_pwrkey`, `pm8941_resin`, `gpio_keys`; `11-dmesg.txt:489` — `goodix_i2c 0-005d: Unable to get pinctrl`, `595,703` — `Direct firmware load for goodix_gt9886_cfg_f11.bin failed with error -2`. Root cause — в отчёте этапа 8 |
+| USB | `pass` | `04-network.txt:7` — `usb0 UP 169.254.42.1/24`; `11-dmesg.txt:611-613` — gadget bound `a600000.usb`, `usb0`, CDC ACM `/dev/ttyGS0`; `11-dmesg.txt:707` — однократное `dwc3 ... request ... was not queued to ep1in` (аномалия) |
+| SSH | `pass` | `03-systemd.txt:13-36` — `sshd` active; `12-journal.txt:852-853,881` — `0.0.0.0:22`, `[::]:22`, `Accepted publickey` |
+| Зарядка | `partial` | `06-power.txt:14,23,24` и `15-charging-trend.txt:18,23,24,44,49,50` — `qcom-battery` `STATUS=Charging`, `CAPACITY=92` (не растёт за 30 с), `TEMP=260`; `CURRENT_NOW` отрицательный (−190429→−171386 мкА) при `Charging`, отдельного charger psy нет; `11-dmesg.txt:432,513-514` — `qcom-fg ... Failed to get charger supply: -19`, `qcom-smbx-charger ... -ENODEV: Failed to get battery info`. По `docs/test-methods.md` §5 нужен положительный ток — не выполнено |
+| Thermal control | `partial` | `07-thermal.txt` — 28 зон читаются, максимум ~33.8 °C (`cluster0`), trip points hot/passive/critical есть и соответствуют DTB; нагрузочного теста и митигации не было |
 
 Остальные P1–P3 под ALT остаются `untested`. Эти статусы не закрывают
-критерий этапа 8: нужны три холодных старта, UFS, экран/touch, зарядка,
-thermal и 30-минутный smoke-тест.
+критерий этапа 8: нужны три холодных старта (сейчас один), исправление
+touchscreen, полный экран/яркость, подтверждённая зарядка, нагрузочный
+thermal-тест и 30-минутный smoke-тест, а также возврат в OrangeFox со
+сверкой SHA256.
 
 ## Предварительные статусы
 
