@@ -17,6 +17,9 @@ OrangeFox совпали все четыре контрольные суммы. 
 пробы из RAM. Прошивка, загрузка Android и стирание данных исключены.
 На этапе 4 собраны полный и RAM-варианты ядра 6.16.9, DTB и модули;
 это проверка сборки, а не запуск на телефоне. См. [docs/kernel.md](docs/kernel.md).
+На этапе 5 минимальный консольный ALT rootfs дошёл до multi-user в
+QEMU/HVF; статус `partial` до повтора на нативном aarch64. См.
+[docs/rootfs.md](docs/rootfs.md).
 
 ## Документы
 
@@ -34,6 +37,7 @@ OrangeFox совпали все четыре контрольные суммы. 
 - [docs/build-environment.md](docs/build-environment.md) — среда сборки и
   закреплённые входы этапа 1.
 - [docs/kernel.md](docs/kernel.md) — собранное ядро 6.16.9, DTB и модули.
+- [docs/rootfs.md](docs/rootfs.md) — минимальный консольный rootfs и QEMU-проверка.
 - [docs/reports/stage-1.md](docs/reports/stage-1.md) — отчёт по этапу 1.
 - [Архивный порт Nura](docs/nura-baseline.md) и [отчёт по этапу 2](docs/reports/stage-2.md).
 - [Карточка телефона](docs/device-info.md) и [возврат в OrangeFox](docs/recovery.md).

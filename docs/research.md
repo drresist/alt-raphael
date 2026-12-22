@@ -11,6 +11,15 @@
 экспериментальный fallback, нативный Linux aarch64 ещё требуется для
 приёмки. Детали — в [build-environment.md](build-environment.md).
 
+После этапа 4 (2026-12-22): downstream 6.16.9 собран в полном и RAM-вариантах
+вместе с DTB и модулями, две чистые сборки совпали. На устройстве это ядро
+ещё не запускалось; подробности — в [kernel.md](kernel.md).
+
+После этапа 5 (2026-12-22): минимальный консольный ALT Mobile 11.0 rootfs
+из 260 пакетов и 143 модулей дошёл до multi-user и login в QEMU/HVF;
+проверки ELF, зависимостей и паролей пройдены. Статус `partial` до повтора
+на нативном Linux aarch64; подробности — в [rootfs.md](rootfs.md).
+
 ## Уже установлено
 
 - Устройство: Xiaomi Mi 9T Pro / Redmi K20 Pro, codename `xiaomi-raphael`,

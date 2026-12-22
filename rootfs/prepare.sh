@@ -37,4 +37,5 @@ hsh-install --excludedocs -- "$work/hasher" basesystem branding-alt-mobile-relea
 mapfile -t packages < <(grep -E '^[[:alnum:]][[:alnum:]+_.-]*$' "$repo/rootfs/console.list")
 hsh-install --excludedocs --mountpoints=/proc -- "$work/hasher" "${packages[@]}"
 hsh-run --rooter -- "$work/hasher" rpm -qa --qf '%{NAME}\t%{EVR}.%{ARCH}\n' | sort > "$work/packages.tsv"
-hsh-run --rooter -- "$work/hasher" /bin/bash -ec 'test -x /sbin/init && /sbin/init --version'
+hsh-run --rooter -- "$work/hasher" /bin/bash -ec \
+    'test -x /sbin/init && exec /usr/lib/systemd/systemd --version'

@@ -1,0 +1,100 @@
+{
+  "stage": 5,
+  "date": "2026-12-22",
+  "arch": "aarch64",
+  "base": "ALT Mobile 11.0 (Parus)",
+  "profile": "console",
+  "apt_snapshot": "https://ftp.altlinux.org/pub/distributions/archive/p11/date/2026/03/21",
+  "inputs": {
+    "rootfs/console.list": "a31e70dd1517a692898b4d370d0457e7d1d03f057e7cd61e80b40e6d2428c6de",
+    "rootfs/prepare.sh": "5306a4b6d7f4874a69e7ec400c77b4c79bf654cc84fe6d44427f480119068464",
+    "scripts/stage5/make_rootfs.sh": "1db2726aac8cdda74415f48da67a8a3dc923f52a7b3598bee7687690fe74f5e8",
+    "scripts/stage5/check_rootfs.py": "d3d12b9100adc433d965aa80ce70d8f21254d81406b5ad59818561fe1bc09332",
+    "kernel/config/qemu-test.config": "7c8b0ed1d0de77c6db752b5b6ceef90751ab56de75fbf6f85937906684c96042"
+  },
+  "artifacts": {
+    "rootfs_tar_zst": {
+      "path": "artifacts/stage5/rootfs.tar.zst",
+      "sha256": "a4cb9f6f252c55068e21c5db1a25d35beeacaf4e4ee9917921ac4350a4c7423f",
+      "size_bytes": 155117640
+    },
+    "rootfs_img_zst": {
+      "path": "artifacts/stage5/rootfs.img.zst",
+      "sha256": "7d0157a14ce101d40786d616c28bac5acbe31b78df3f232872b514d47f0abb46",
+      "size_bytes": 153651359
+    },
+    "packages_tsv": {
+      "path": "artifacts/stage5/packages.tsv",
+      "sha256": "132b6ae5b8935d891f85705cdf357a4adbb43c85c104c391c3fb93d313cf0c1d",
+      "size_bytes": 8287
+    },
+    "qemu_kernel_gz": {
+      "path": "artifacts/stage5/qemu-Image.gz",
+      "sha256": "75f323453cbec332b087b0b888e5566bca4542a9302d1008d6be8b55f0a80f84",
+      "size_bytes": 11830942
+    },
+    "qemu_config": {
+      "path": "artifacts/stage5/qemu-config",
+      "sha256": "e5967eee86074fcf38da16b828d087f60404ca79eb8654641ad22d3693f30b44",
+      "size_bytes": 224501
+    },
+    "qemu_boot_log": {
+      "path": "artifacts/stage5/qemu-boot.log",
+      "sha256": "fd53b443893b2d3ac36038ab0c363d7fc6b057a7eb2556df353895f84b62dc06",
+      "size_bytes": 30982
+    },
+    "check_report": {
+      "path": "artifacts/stage5/check-rootfs.json",
+      "sha256": "b645bf99205dda939f189707ee2de48ec3ad6368fa14163a655a954da37707ca",
+      "size_bytes": 824
+    },
+    "qemu_kernel_build_log": {
+      "path": "artifacts/stage5/qemu-kernel-build.log",
+      "sha256": "8401d3227950005e2502d6d8c4f2b78c2477b9fceebb58e1281fe79e3639c01d",
+      "size_bytes": 2645
+    },
+    "apt_check_log": {
+      "path": "artifacts/stage5/apt-check.log",
+      "sha256": "ded5caea878e857916e2885caa1039c640c4a44a2fe9a8408e44b6b7b2dbbb18",
+      "size_bytes": 53
+    },
+    "rpm_verify_log": {
+      "path": "artifacts/stage5/rpm-verify.log",
+      "sha256": "11b02a7af57eb74c7c05e36839159d1bc8fe2fe4988c738926a0c4bd666e7627",
+      "size_bytes": 50775
+    },
+    "prepare_log": {
+      "path": "artifacts/stage5/logs-prepare.log",
+      "sha256": "a40fbbe80272862a920bf08d6555b1a7c41460890bcc05689350a418b8d333fa",
+      "size_bytes": 31499
+    },
+    "make_rootfs_log": {
+      "path": "artifacts/stage5/logs-make-rootfs.log",
+      "sha256": "777e84c92e43d2745d3b8b53bdd256439813aeeb48633be7d413b8595f4f8217",
+      "size_bytes": 97
+    },
+    "sha256sums": {
+      "path": "artifacts/stage5/SHA256SUMS",
+      "sha256": "dace17bf080ff0af5aadf23f624f7d459f960abae4947a13c6e17adc04eebed6",
+      "size_bytes": 237
+    }
+  },
+  "checks": {
+    "package_count": 260,
+    "systemd_version": "257.9-alt1",
+    "module_count": 143,
+    "module_release": "6.16.9-alt-raphael",
+    "elf_files": 1140,
+    "bad_architecture": 0,
+    "missing_interpreter": 0,
+    "empty_password_fields": 0,
+    "password_hashes": 0,
+    "key_files": 0,
+    "machine_id_bytes": 0,
+    "apt_check_ok": true,
+    "qemu_multi_user": true,
+    "rootfs_img_block_size": 4096,
+    "rootfs_img_size_bytes": 1073741824,
+    "rootfs_img_sha256": "cbbf8430b5e86550884da950aeb24ab94134999455e79d82feb4db880d7dd61b"
+  }
+}

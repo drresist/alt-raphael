@@ -22,6 +22,10 @@
   `scripts/stage4/{fetch_source.py,build_kernel.sh}`,
   `scripts/validate_stage4.py`, `tests/test_stage4.py` и цель
   `stage4-verify`.
+- Этап 5: `docs/rootfs.md`, `configs/stage5.json`, `scripts/stage5/`,
+  `scripts/validate_stage5.py`, `tests/test_stage5.py` и цель
+  `stage5-verify`; минимальный консольный rootfs дошёл до multi-user
+  в QEMU/HVF, статус `partial` по ADR-0002.
 
 ### Changed
 
@@ -47,6 +51,10 @@
 - Удалено допущение, что базовое ядро — mainline.
 
 ### Stage status
+
+- 2026-12-22. Этап 5 — `partial`: rootfs из 260 пакетов и 143 модулей
+  дошёл до multi-user и login в QEMU/HVF, ELF/зависимости/пароли
+  проверены. Нужен нативный Linux aarch64.
 
 - 2026-12-22. Этап 4 закрыт для сборки: downstream 6.16.9 собран в полном
   и RAM-вариантах, DTB проверен, модули соответствуют ядру, две чистые

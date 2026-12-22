@@ -64,6 +64,13 @@ REQUIRED = [
     "kernel/config/qemu-test.config",
     "kernel/raphael-ram.dts",
     "kernel/patches/0001-arm64-dts-qcom-add-raphael-ram-dtb.patch",
+    "docs/rootfs.md",
+    "docs/reports/stage-5.md",
+    "configs/stage5.json",
+    "scripts/validate_stage5.py",
+    "scripts/stage5/make_rootfs.sh",
+    "scripts/stage5/check_rootfs.py",
+    "tests/test_stage5.py",
 ]
 LINK_START_RE = re.compile(r"!?\[[^\]]*\]\(")
 REF_DEF_RE = re.compile(r"^\s*\[[^\]]+\]:\s*<?([^>\s]+)>?")
