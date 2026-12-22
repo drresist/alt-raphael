@@ -40,6 +40,14 @@
 | S21 | [ALT Platform 11.0: монтирование ФС внутри hasher](https://docs.altlinux.org/ru-RU/platform/11.0/html-single/alt-platform/) | Для сборки нужен `allowed_mountpoints=/proc` в `/etc/hasher-priv/system` | прочитано 2026-12-22 | см. сайт документации |
 | S22 | [device-xiaomi-raphael APKBUILD](https://gitlab.nura.eco/nura/pmaports/-/raw/cfbc1de3c7de56251800d53d20afcf92c313aa12/device/archived/device-xiaomi-raphael/APKBUILD), [modules-initfs](https://gitlab.nura.eco/nura/pmaports/-/raw/cfbc1de3c7de56251800d53d20afcf92c313aa12/device/archived/device-xiaomi-raphael/modules-initfs) | Зависимости 7-r0, SHA512 входов, кандидаты для initramfs | S02, проверено 2026-12-22 | MIT по APKBUILD, лицензии firmware отдельно |
 | S23 | [linux-downstream](https://github.com/qaz6750/linux-downstream/tree/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31), [DTS](https://github.com/qaz6750/linux-downstream/blob/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/arch/arm64/boot/dts/qcom/sm8150-xiaomi-raphael.dts) | Версия, сборка DTB, USB, зарядка и Goodix. [Пути и SHA256](../configs/nura-baseline.json), [разбор](nura-baseline.md) | 1c2fe67fb1618b04732a1811c7a21d8ad3fabd31, проверено 2026-12-22 | Linux GPL-2.0-only, DTS и проверенные DTSI BSD-3-Clause |
+| S24 | [Fastboot TGZ Xiaomi](https://bn.d.miui.com/V12.5.6.0.RFKCNXM/raphael_images_V12.5.6.0.RFKCNXM_20211025.0000.00_11.0_cn_b9074ff524.tgz), [Recovery ZIP Xiaomi](https://cdnorg.d.miui.com/V12.5.6.0.RFKCNXM/miui_RAPHAEL_V12.5.6.0.RFKCNXM_f5fe3b4a6f_11.0.zip), [каталог](https://xmfirmwareupdater.com/miui/raphael/stable/V12.5.6.0.RFKCNXM/) | Сток China, файлы и [SHA256](device-info.md), MD5 TGZ `b9074ff524bd88d55f97630bae366428`, ZIP `f5fe3b4a6f5cc947e08cc5af6db81b0d` | V12.5.6.0.RFKCNXM, проверка локальных архивов 2026-12-22 | проприетарные компоненты, локально |
+| S25 | [OrangeFox для raphael](https://orangefox.download/release/620177b16a44bc7384192986), [foxstart.sh](https://gitlab.com/OrangeFox/vendor/recovery/-/blob/e367fbbb32961efa4b2279adc70375353eaf2670/FoxExtras/sbin/foxstart.sh#L163-280) | R11.1_4, MD5 recovery.img `86aa89bd7030812b283ac14f2bc59e56`, переменные orangefox.cfg. Ревизия скрипта близка по времени к релизу, связь с бинарником не доказана | 2022-02-07, скрипт e367fbb…, проверено 2026-12-22 | условия распространения образа не проверены |
+| S26 | [LineageOS raphael](https://github.com/LineageOS/lineage_wiki/blob/f5ad0c6d0a922bf754314c53bc68cb2fc8b32a3d/_data/devices/raphael_variant1.yml), [инструкция](https://lineageos.github.io/lineage_wiki/devices/raphael/install/variant1/) | Варианты региона модели Mi 9T Pro, вход в recovery и fastboot кнопками | f5ad0c6d0a922bf754314c53bc68cb2fc8b32a3d, проверено 2026-12-22 | CC BY-SA 3.0 |
+| S27 | [Android boot header](https://source.android.com/docs/core/architecture/bootloader/boot-image-header), [таблица DTBO](https://source.android.com/docs/core/architecture/dto/partitions) | Проверка полей v1 и DTBO v0 | прочитано 2026-12-22 | CC BY 4.0, примеры Apache-2.0 |
+| S28 | [adb](https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/docs/user/adb.1.md), [fastboot](https://android.googlesource.com/platform/system/core/+/refs/heads/main/fastboot/README.md) | Выбор транспорта, режим bootloader, чтение переменных и загрузка из памяти | main, прочитано 2026-12-22, локальные platform-tools 37.0.1-15733141 | AOSP, лицензии отдельных файлов |
+| S29 | [omaxiaomi9t](https://github.com/drresist/omaxiaomi9t) | Локальный Git-объект, `device/raphael/{NOTES,BUILD}.md`, baseline.txt, boot.py, image.py, shim.S и профиль UDC. Локальные out/stock, out/raphael-udc и out/trials/udc, доступность SHA на сервере не предполагается | 502241359027a11fd5a020a2d6d5809f8b61a11e, 2026-12-22 | shim MIT, конфигурации GPL-2.0-only, заводские данные отдельно |
+| S30 | [AOSP init](https://android.googlesource.com/platform/system/core/+/f269312466621dcb636225fc4c80eb636649a3ee/init/builtins.cpp) | Путь запроса recovery при ошибке enablefilecrypto, причина ошибки не установлена | f269312466621dcb636225fc4c80eb636649a3ee, проверено 2026-12-22 | Apache-2.0 |
+| S31 | [Обезличенный отчёт](reports/stage-3.md), [диагностика](../scripts/device_info.py) | Прямые измерения OrangeFox, fastboot, CDC ACM и возврат. Суммы логов в отчёте | 2026-12-22 18:02–18:04 UTC | собственные наблюдения |
 
 Примечание к S01: шаблон `Infobox device` не признаёт значение
 `category=archived`, поэтому страница попадает в `Pages with invalid category`,
@@ -68,10 +76,9 @@ oldid/дата обращения, а не SHA256. Перед следующим
 - Подтверждено по источникам выше: архивный статус raphael, источник и версия
   baseline-ядра, параметры deviceinfo, отсутствие mainline DTS в master на
   дату снимка, требования ALT Mobile к архитектуре сборки.
-- Не подтверждено и требует проверки на устройстве/в работе: работает ли
-  `fastboot boot` на этом экземпляре, фактическая ревизия железа и панели,
-  актуальные версии MIUI/HyperOS и загрузчика, воспроизводимость сборки,
-  лицензии отдельных firmware-файлов, реальные статусы железа.
+- Путь A с диагностическим образом подтверждён на этапе 3.
+  Остаются открытыми работоспособность Android, версия загрузчика,
+  воспроизводимость сборки ALT, лицензии firmware и тесты железа под ALT.
 - Статусы железа в [hardware-support.md](hardware-support.md) — пересказ WIP
   wiki, а не результаты наших тестов.
 
@@ -81,5 +88,4 @@ oldid/дата обращения, а не SHA256. Перед следующим
 2. Проверить, не принята ли mainline DTS-серия и какие у неё сейчас версии.
 3. Перепроверить актуальную ветку ALT Mobile и версии пакетов; зафиксировать
    commit `mkimage-profiles` и digest среды сборки.
-4. Если получено устройство — зафиксировать его модель, прошивку и загрузчик
-   в `docs/device-info.md` (не в этом журнале и без персональных данных).
+4. Перед повторным использованием сверять устройство с [карточкой](device-info.md).

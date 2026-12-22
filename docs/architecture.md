@@ -1,8 +1,8 @@
 # Архитектура порта
 
-Статус: этап 0 закрыт, идёт этап 1 — среда сборки (см.
-[build-environment.md](build-environment.md)). 2026-12-22. Решения
-зафиксированы в ADR; факты и их источники — в [sources.md](sources.md).
+Среда ALT собрана экспериментально. Источники и решения для выбранного
+способа пробной загрузки на 2026-12-22 приведены в [журнале](sources.md)
+и [ADR-0005](adr/0005-ram-probe.md).
 
 ## Контур
 
@@ -32,9 +32,11 @@
 4. Первая загрузка — только после бэкапа `boot`, `dtbo`, `vbmeta` и
    проверенного восстановления. См. [ADR-0003](adr/0003-boot-and-recovery.md).
 
-Штатный путь на 2026-12-22 — fastboot-прошивка; наличие `fastboot boot`
-проверяется отдельно. Wiki-заметка требует стереть `dtbo`; это отдельная
-операция с последствиями, а не автоматический шаг.
+На проверенном экземпляре используем временную загрузку из памяти.
+[Проба этапа 3](reports/stage-3.md) подтвердила v1, совместимое внешнее
+дерево и отдельный DTB для Linux. Формат v0 и стирание dtbo из описания
+Nura в этот сценарий не включаются. Контрольный образ UDC использовался
+для проверки возврата. Цель для ALT остаётся downstream 6.16.9.
 
 ## Слои и артефакты
 
@@ -43,7 +45,7 @@
 | Ядро | `Image.gz`, DTB, модули, config, патчи | downstream 6.16.9, commit `1c2fe67…`, его config/DTB |
 | Initramfs | поиск root, монтирование, USB-сеть, диагностика, rescue | собственный минимальный набор |
 | Rootfs | ALT p11 userspace, systemd, SSH, NetworkManager, диагностика, модули, firmware | пакеты ALT aarch64; firmware — локально |
-| Boot image | header v0, kernel, initramfs, DTB/offset-параметры | `boot.img`, `manifest.json`, SHA256SUMS |
+| Boot image | header v1 для пути A, kernel, initramfs, DTB/offset-параметры | `boot.img`, `manifest.json`, SHA256SUMS |
 | Пакеты | kernel-image, kernel-modules, device/config, firmware-профиль | RPM-упаковка ALT |
 | Проверки | матрица железа, отчёты, логи, тесты | этапы 6–13 |
 
@@ -71,10 +73,12 @@ QEMU/HVF на Apple M1 — экспериментальный fallback; по ADR
 - [ADR-0003: загрузка через fastboot и восстановление](adr/0003-boot-and-recovery.md)
 - [ADR-0004: архивный Nura baseline — не gate](adr/0004-archived-nura-baseline.md)
 
+- [ADR-0005. Первая проба ALT из памяти](adr/0005-ram-probe.md)
+
 ## Открытые вопросы
 
-- Ревизия устройства, вариант панели/touch, текущая MIUI/HyperOS и загрузчик.
-- Поддержка `fastboot boot` на конкретном экземпляре.
+- Розничный регион, версия загрузчика, восстановление Android.
+- Совместимость конкретного boot.img ALT с проверенным путём A.
 - Совместимость выбранного ядра и userspace ALT p11.
 - Firmware: полный список, происхождение, лицензии.
 - Повторение сборки на нативном Linux aarch64 (этап 1 пока `partial`);
