@@ -1,0 +1,41 @@
+.DS_Store
+
+# Сборка и результаты
+/build/
+/out/
+/artifacts/*
+!/artifacts/.gitignore
+*.img
+*.img.gz
+*.tar
+*.tar.gz
+*.tar.zst
+*.tar.xz
+*.log
+*.zst
+*.xz
+
+# Ядро и модули
+/linux/
+/linux-*/
+/out-*/
+*.ko
+*.o
+*.cmd
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Локальные данные и секреты
+.env
+*.pem
+*.key
+device-dumps/
+backups/
+secrets/
+
+# Проприетарная firmware не публикуется без проверки лицензии
+/firmware/*
+!/firmware/README.md
