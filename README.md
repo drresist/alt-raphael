@@ -11,7 +11,7 @@
 OrangeFox совпали все четыре контрольные суммы. [Отчёт](docs/reports/stage-3.md).
 Запуск ALT и работа Phosh на телефоне пока не проверены.
 
-Этапы 0, 2 и 4 закрыты. На этапе 1 профиль ALT Mobile 11.0 `def` собран
+Этапы 0, 2, 4 и 6 закрыты. На этапе 1 профиль ALT Mobile 11.0 `def` собран
 в QEMU/HVF на M1. Состав 1716 пакетов совпал с официальным образом.
 Для приёмки нужен повтор на нативном Linux aarch64. Путь A выбран для
 пробы из RAM. Прошивка, загрузка Android и стирание данных исключены.
@@ -20,6 +20,9 @@ OrangeFox совпали все четыре контрольные суммы. 
 На этапе 5 минимальный консольный ALT rootfs дошёл до multi-user в
 QEMU/HVF; статус `partial` до повтора на нативном aarch64. См.
 [docs/rootfs.md](docs/rootfs.md).
+На этапе 6 собран `boot.img` v1 с initramfs и shim; его структура и
+поля проверены, но на телефоне образ не запускался. См.
+[docs/boot-image.md](docs/boot-image.md).
 
 ## Документы
 
@@ -38,6 +41,7 @@ QEMU/HVF; статус `partial` до повтора на нативном aarch
   закреплённые входы этапа 1.
 - [docs/kernel.md](docs/kernel.md) — собранное ядро 6.16.9, DTB и модули.
 - [docs/rootfs.md](docs/rootfs.md) — минимальный консольный rootfs и QEMU-проверка.
+- [docs/boot-image.md](docs/boot-image.md) — initramfs, shim и `boot.img` v1.
 - [docs/reports/stage-1.md](docs/reports/stage-1.md) — отчёт по этапу 1.
 - [Архивный порт Nura](docs/nura-baseline.md) и [отчёт по этапу 2](docs/reports/stage-2.md).
 - [Карточка телефона](docs/device-info.md) и [возврат в OrangeFox](docs/recovery.md).

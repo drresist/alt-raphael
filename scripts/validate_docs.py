@@ -71,6 +71,20 @@ REQUIRED = [
     "scripts/stage5/make_rootfs.sh",
     "scripts/stage5/check_rootfs.py",
     "tests/test_stage5.py",
+    "docs/boot-image.md",
+    "docs/reports/stage-6.md",
+    "configs/stage6.json",
+    "scripts/validate_stage6.py",
+    "scripts/stage6/build_boot.py",
+    "scripts/stage6/build_initramfs.sh",
+    "scripts/stage6/build_rootsearch_initramfs.sh",
+    "scripts/stage6/fix_cpio_devices.py",
+    "boot/shim.S",
+    "boot/bootimg.py",
+    "boot/ramdisk.py",
+    "initramfs/init",
+    "tests/test_stage6.py",
+    "tests/shim_host.c",
 ]
 LINK_START_RE = re.compile(r"!?\[[^\]]*\]\(")
 REF_DEF_RE = re.compile(r"^\s*\[[^\]]+\]:\s*<?([^>\s]+)>?")

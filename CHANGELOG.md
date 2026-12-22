@@ -26,6 +26,11 @@
   `scripts/validate_stage5.py`, `tests/test_stage5.py` и цель
   `stage5-verify`; минимальный консольный rootfs дошёл до multi-user
   в QEMU/HVF, статус `partial` по ADR-0002.
+- Этап 6: `docs/boot-image.md`, `configs/stage6.json`, `boot/` (shim и
+  v1/OMR1 упаковка), `initramfs/init`, `scripts/stage6/`,
+  `scripts/validate_stage6.py`, `tests/test_stage6.py` и цель
+  `stage6-verify`; собран `boot.img` 95879168 байт, проверены v1,
+  OMR1, shim_host и QEMU/HVF сценарии.
 
 ### Changed
 
@@ -51,6 +56,10 @@
 - Удалено допущение, что базовое ядро — mainline.
 
 ### Stage status
+
+- 2026-12-22. Этап 6 закрыт для сборки: структура и поля `boot.img`
+  совпали с manifest, QEMU-проверки (включая shim и USB ACM+ECM на
+  dummy_hcd) прошли. На телефоне не запускалось.
 
 - 2026-12-22. Этап 5 — `partial`: rootfs из 260 пакетов и 143 модулей
   дошёл до multi-user и login в QEMU/HVF, ELF/зависимости/пароли

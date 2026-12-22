@@ -1,0 +1,117 @@
+{
+  "stage": 6,
+  "date": "2026-12-22",
+  "arch": "aarch64",
+  "device": "raphael",
+  "boot_method": "path-a-ram-only",
+  "dependencies": {
+    "kernel_image": {
+      "path": "artifacts/stage4/ram/Image",
+      "sha256": "a59433dc8174bd7224051530b7496b7eda02c0fcb62ea872c382c90d11adcfc5"
+    },
+    "dtb": {
+      "path": "artifacts/stage4/ram/ram.dtb",
+      "sha256": "feac218a905a496df0e0fde945b3416cd58f5ee82b851cab2d4d38abcb212e76"
+    },
+    "rootfs_tar_zst": {
+      "path": "artifacts/stage5/rootfs.tar.zst",
+      "sha256": "a4cb9f6f252c55068e21c5db1a25d35beeacaf4e4ee9917921ac4350a4c7423f"
+    },
+    "soc_dtb_factory_sha256": "2a1ec87b98bf1c63f6f0a0fc3c5755b5503a701fb3b69184613069bb06d58db4",
+    "soc_dtb_board_sha256": "7af5f3c5804fcf912c25abbff08f4b82ee013174b44d7baf9916b3a55209665e"
+  },
+  "inputs": {
+    "boot/shim.S": "4b61c6dc2020a22cf7fb3ecfa39d82bc1eed01fbf2815cb3b0a852f61e9ad6ed",
+    "boot/bootimg.py": "7ee2bc54ca48b10863ff434cbc046f0ee81239dfe5443ce16975d9e5d5c80260",
+    "boot/ramdisk.py": "6e44aebdcd0e979f0fc147bbc9fb5a5f4e2cd7387579530ccd2676124468d338",
+    "initramfs/init": "fa2ac88dd7fc8736842db5cbfeab4acecf6adaef727f4e0225a5eaefd855db67",
+    "scripts/stage6/build_boot.py": "25264844bf043543b0a5203223f381a7907f51e2fe8fe901e111abb0b816807e",
+    "scripts/stage6/build_initramfs.sh": "b342e0ec781977aba57112fb296080972859fbfa3d58f6f2adf547506b99fcb0",
+    "scripts/stage6/build_rootsearch_initramfs.sh": "c4265a4eef37db1756dba6e301b2f83fe18ba63bf68bf368c3b93112258caf67",
+    "scripts/stage6/fix_cpio_devices.py": "b9b8ac6e612b877a2029df05751d0235c17f75c53c1aecb1f62a3de277c71266",
+    "tests/shim_host.c": "46c5c49367f8702bee06548df918b0eb8eaaa0d3d71a963afcbf89259a28091d"
+  },
+  "header": {
+    "header_version": 1,
+    "header_size": 1648,
+    "page_size": 4096,
+    "kernel_size": 502695,
+    "kernel_addr": 32768,
+    "ramdisk_size": 95370448,
+    "ramdisk_addr": 16777216,
+    "tags_addr": 256,
+    "os_version": 0,
+    "cmdline": "console=tty0 consoleblank=0 fbcon=font:TER16x32 rdinit=/init panic=0 clk_ignore_unused pd_ignore_unused regulator_ignore_unused cpuidle.off=1 deferred_probe_timeout=8",
+    "used": 95879168,
+    "id_sha1": "5c4724a29d2f51239d65883f69ec0a43719b9590"
+  },
+  "checks": {
+    "header_v1_verified": true,
+    "shim_host_test": true,
+    "qemu_direct_multi_user": true,
+    "qemu_shim_multi_user": true,
+    "qemu_rootsearch_multi_user": true,
+    "qemu_usb_configfs": true,
+    "qemu_rescue_shell": true,
+    "initramfs_device_nodes": true,
+    "boot_fits_boot_partition": true,
+    "hardware_boot_tested": false
+  },
+  "artifacts": {
+    "boot_img": {
+      "path": "artifacts/stage6/boot.img",
+      "sha256": "0b7f7e6770f89ca28f001d8883b147721c35ace92b32e65aee9ce4b71059ca09",
+      "size_bytes": 95879168
+    },
+    "initramfs": {
+      "path": "artifacts/stage6/initramfs.cpio.zst",
+      "sha256": "1ebcc132dbe91dc29a59c73bdb170700b6b5d42ab0a407eeda79614776e0aac1",
+      "size_bytes": 87271641
+    },
+    "root_search_initramfs": {
+      "path": "artifacts/stage6/root-search-initramfs.cpio.zst",
+      "sha256": "a9e5e9fa271bad5d41ce2e30e695830b5a315b7e69fe70bdd6294055dcdb0ff1",
+      "size_bytes": 764020
+    },
+    "boot_manifest": {
+      "path": "artifacts/stage6/manifest.json",
+      "sha256": "d602020657df14bdd4163e1a64ccaa4cf32dffd846997d61ce434e50accad1dd",
+      "size_bytes": 1612
+    },
+    "sha256sums": {
+      "path": "artifacts/stage6/SHA256SUMS",
+      "sha256": "5e730bf5ae34bb0fb8929435cfd44b48ec50baf6c885677bd9f91c079f702f3b",
+      "size_bytes": 845
+    },
+    "qemu_direct_log": {
+      "path": "artifacts/stage6/qemu-direct-final.log",
+      "sha256": "53418bb9613933a21bc5ed6e69d9c620a1b150ca539af1604b5d414aa83d102c",
+      "size_bytes": 24619
+    },
+    "qemu_shim_log": {
+      "path": "artifacts/stage6/qemu-shim-final.log",
+      "sha256": "1d1433ae32840ccb6497a1c042c5a19fa280e6cbe0cc0241748662aefa84365a",
+      "size_bytes": 26550
+    },
+    "qemu_rootsearch_log": {
+      "path": "artifacts/stage6/qemu-rootsearch.log",
+      "sha256": "36f82050e8a10cd3bddb85a100d372a0fade0ffbb13e1e518ce81128c0e51e43",
+      "size_bytes": 35241
+    },
+    "qemu_usbtest_log": {
+      "path": "artifacts/stage6/qemu-usbtest.log",
+      "sha256": "123c529f2bcece0186b8e9243721854a5902b000d6e1a0e40f249ea06309dd58",
+      "size_bytes": 37039
+    },
+    "usbtest_build_log": {
+      "path": "artifacts/stage6/usbtest-build.log",
+      "sha256": "6d0d254e2eed4e8540cd91561b48e269b9ac9ed264a3b6d1775c8f1374d400d2",
+      "size_bytes": 1425
+    },
+    "usbtest_config": {
+      "path": "artifacts/stage6/usbtest-config",
+      "sha256": "c9ea97c6164df747b33d86a7931dce6b85679036a47596dbfed6a486b3b1fbf6",
+      "size_bytes": 224490
+    }
+  }
+}

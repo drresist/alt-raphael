@@ -1,7 +1,7 @@
 SHELL := /bin/sh
 .DEFAULT_GOAL := help
 
-.PHONY: help validate doctor stage1-verify stage1-inputs stage1-build stage4-verify stage5-verify kernel-toolchain-info
+.PHONY: help validate doctor stage1-verify stage1-inputs stage1-build stage4-verify stage5-verify stage6-verify kernel-toolchain-info
 
 help:
 	@printf '%s\n' \
@@ -13,6 +13,7 @@ help:
 		'  make stage1-build — собрать def-профиль на Linux aarch64' \
 		'  make stage4-verify — проверить манифест этапа 4' \
 		'  make stage5-verify — проверить манифест этапа 5' \
+		'  make stage6-verify — проверить boot.img и манифест этапа 6' \
 		'  make kernel-toolchain-info — показать кросс-тулчейн ядра' \
 		'  make help     — эта справка' \
 		'См. docs/build-environment.md.'
@@ -22,6 +23,7 @@ validate:
 	@python3 scripts/validate_stage1.py
 	@python3 scripts/validate_stage4.py
 	@python3 scripts/validate_stage5.py
+	@python3 scripts/validate_stage6.py
 	@python3 -B -m unittest discover -s tests
 
 doctor:
@@ -41,6 +43,9 @@ stage4-verify:
 
 stage5-verify:
 	@python3 scripts/validate_stage5.py
+
+stage6-verify:
+	@python3 scripts/validate_stage6.py
 
 kernel-toolchain-info:
 	@python3 -c 'import json; print(json.dumps(json.load(open("configs/stage1.json"))["kernel_cross_toolchain"], ensure_ascii=False, indent=2))'

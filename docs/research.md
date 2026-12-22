@@ -20,6 +20,11 @@
 проверки ELF, зависимостей и паролей пройдены. Статус `partial` до повтора
 на нативном Linux aarch64; подробности — в [rootfs.md](rootfs.md).
 
+После этапа 6 (2026-12-22): собран `boot.img` v1 с initramfs ALT и
+адаптированным shim; структура проверена, QEMU-путь (включая shim,
+поиск root и USB ACM+ECM на dummy_hcd) дошёл до multi-user. На телефоне
+образ не запускался; подробности — в [boot-image.md](boot-image.md).
+
 ## Уже установлено
 
 - Устройство: Xiaomi Mi 9T Pro / Redmi K20 Pro, codename `xiaomi-raphael`,
