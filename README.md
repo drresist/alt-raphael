@@ -6,12 +6,12 @@
 
 ## Статус
 
-Подтверждена временная загрузка на raphael. 22 декабря 2026 года
-диагностический Linux 7.0 из ОЗУ ответил по USB. После возврата в
-OrangeFox совпали все четыре контрольные суммы. [Отчёт](docs/reports/stage-3.md).
-Запуск ALT и работа Phosh на телефоне пока не проверены.
+22 декабря 2026 года ALT Mobile 11.0 впервые загрузился на raphael:
+systemd дошёл до multi-user, USB-консоль и SSH по link-local работают.
+После возврата в OrangeFox совпали все четыре SHA256 разделов.
+[Отчёт по этапу 7](docs/reports/stage-7.md). Работа Phosh пока не проверена.
 
-Этапы 0, 2, 4 и 6 закрыты. На этапе 1 профиль ALT Mobile 11.0 `def` собран
+Этапы 0, 2, 4, 6 и 7 закрыты. На этапе 1 профиль ALT Mobile 11.0 `def` собран
 в QEMU/HVF на M1. Состав 1716 пакетов совпал с официальным образом.
 Для приёмки нужен повтор на нативном Linux aarch64. Путь A выбран для
 пробы из RAM. Прошивка, загрузка Android и стирание данных исключены.
@@ -23,6 +23,9 @@ QEMU/HVF; статус `partial` до повтора на нативном aarch
 На этапе 6 собран `boot.img` v1 с initramfs и shim; его структура и
 поля проверены, но на телефоне образ не запускался. См.
 [docs/boot-image.md](docs/boot-image.md).
+На этапе 7 для первой загрузки понадобился slim-вариант rootfs: полный
+RAM-образ не помещается в найденную область памяти. Канонический
+`boot.img` этапа 6 по-прежнему на устройстве не запускался.
 
 ## Документы
 
@@ -43,6 +46,8 @@ QEMU/HVF; статус `partial` до повтора на нативном aarch
 - [docs/rootfs.md](docs/rootfs.md) — минимальный консольный rootfs и QEMU-проверка.
 - [docs/boot-image.md](docs/boot-image.md) — initramfs, shim и `boot.img` v1.
 - [docs/reports/stage-1.md](docs/reports/stage-1.md) — отчёт по этапу 1.
+- [docs/reports/stage-7.md](docs/reports/stage-7.md) — первая загрузка ALT
+  на телефоне.
 - [Архивный порт Nura](docs/nura-baseline.md) и [отчёт по этапу 2](docs/reports/stage-2.md).
 - [Карточка телефона](docs/device-info.md) и [возврат в OrangeFox](docs/recovery.md).
 

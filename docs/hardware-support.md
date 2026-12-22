@@ -10,7 +10,31 @@
 
 На [этапе 3](reports/stage-3.md) подтверждены временная загрузка,
 консоль CDC ACM и выход в OrangeFox для контрольного образа на Linux
-7.0.0-raphael-ram. Статус всех P0–P3 именно под ALT пока `untested`.
+7.0.0-raphael-ram.
+
+На [этапе 7](reports/stage-7.md) ALT Mobile 11.0 впервые загружен на
+raphael через slim-вариант RAM-образа этапа 6. Это только диагностическая
+загрузка с rootfs в памяти; постоянной установки нет. Получены:
+`systemd` до `multi-user.target` за 8.87 с, `usb0` с
+`169.254.42.1/24`, USB-консоль `/dev/ttyGS0` с root autologin и SSH по
+IPv6 link-local с публичным ключом. `systemctl is-system-running` —
+`degraded` из-за `systemd-vconsole-setup`. После возврата в OrangeFox
+совпали SHA256 четырёх разделов.
+
+| P0-компонент | Наш статус ALT | Основание и ограничение |
+|---|---|---|
+| Загрузка | `pass` (RAM-вариант) | `6.16.9-alt-ram`, slim initramfs 49.1 МБ, multi-user за 8.87 с; обычный `boot.img` этапа 6 не поместился в область initrd |
+| Внутренняя память (UFS) | `untested` | UFS отключён в RAM DTB, `block devices = 0` |
+| Экран | `partial` | `simple-framebuffer` 1080×2340 и fbcon зарегистрированы; DRM, яркость и визуальная проверка не делались |
+| Touchscreen | `untested` | `i2c19` и панель отключены в RAM DTB |
+| USB | `pass` | `a600000.usb state=configured`, USB ACM+ECM, `usb0 169.254.42.1/24` |
+| SSH | `pass` | `sshd` active, `Accepted publickey for root`, IPv6 link-local через `usb0` |
+| Зарядка | `untested` | charger/fuel gauge отключены в RAM DTB |
+| Thermal control | `untested` | thermal zones и пороги ещё не проверялись |
+
+Остальные P1–P3 под ALT остаются `untested`. Эти статусы не закрывают
+критерий этапа 8: нужны три холодных старта, UFS, экран/touch, зарядка,
+thermal и 30-минутный smoke-тест.
 
 ## Предварительные статусы
 

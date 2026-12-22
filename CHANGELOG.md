@@ -31,6 +31,11 @@
   `scripts/validate_stage6.py`, `tests/test_stage6.py` и цель
   `stage6-verify`; собран `boot.img` 95879168 байт, проверены v1,
   OMR1, shim_host и QEMU/HVF сценарии.
+- Этап 7: `docs/reports/stage-7.md`, `configs/stage7.json`,
+  `scripts/validate_stage7.py`, `tests/test_stage7.py` и цель
+  `stage7-verify`; ALT Mobile 11.0 загружен на raphael через slim-вариант
+  RAM-образа, проверены systemd, USB-сеть, консоль и SSH, возврат в
+  OrangeFox и совпадение SHA256 четырёх разделов.
 
 ### Changed
 
@@ -56,6 +61,13 @@
 - Удалено допущение, что базовое ядро — mainline.
 
 ### Stage status
+
+- 2026-12-22. Этап 7 закрыт: ALT Mobile 11.0 впервые загружен на raphael
+  (slim-вариант RAM-образа из этапа 6, 49.1 МБ initramfs). Systemd вышел
+  в multi-user, работают USB-консоль и SSH по link-local. После возврата
+  в OrangeFox совпали SHA256 boot, dtbo, vbmeta, recovery. Канонический
+  `boot.img` этапа 6 не запускался: его полный RAM-образ не помещается в
+  найденную область памяти.
 
 - 2026-12-22. Этап 6 закрыт для сборки: структура и поля `boot.img`
   совпали с manifest, QEMU-проверки (включая shim и USB ACM+ECM на

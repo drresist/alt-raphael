@@ -127,10 +127,14 @@ SHA256, собирает OMR1 и boot v1, пишет `manifest.json` и `SHA256S
   (проверяется тракт shim, не прошивочный DTB); busybox-initramfs с
   virtio-диском `rootfs.img` — найден root, `switch_root` и multi-user;
   отдельный прогон с `dummy_hcd` — USB ACM+ECM.
-- Настоящий raphael DTB и `boot.img` на устройстве ещё не запускались;
-  это не доказательство прошивки. Для `fastboot boot` нужно явное
-  согласие на хеш `0b7f7e67…` и следующая по плану процедура
-  [recovery](recovery.md). Прошивка/стирание dtbo в этот этап не входят.
+- На этапе 7 на устройстве прошёл slim-вариант этого же ядра, DTB и shim
+  (49.1 МБ initramfs); подробности — в
+  [отчёте этапа 7](reports/stage-7.md). Этот точный `boot.img` этапа 6
+  не запускался: его полный RAM-образ не помещается в область под
+  `0x85700000`. `hardware_boot_tested` в его manifest поэтому остаётся
+  `false`. Прошивка/стирание `dtbo` в эти этапы не входят; временная
+  загрузка требует отдельного согласия и процедуры
+  [recovery](recovery.md).
 - Firmware, UFS и работа Android не проверялись; QEMU/HVF — только
   экспериментальный fallback по ADR-0002.
 

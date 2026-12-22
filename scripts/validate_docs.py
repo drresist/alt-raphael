@@ -85,6 +85,10 @@ REQUIRED = [
     "initramfs/init",
     "tests/test_stage6.py",
     "tests/shim_host.c",
+    "docs/reports/stage-7.md",
+    "configs/stage7.json",
+    "scripts/validate_stage7.py",
+    "tests/test_stage7.py",
 ]
 LINK_START_RE = re.compile(r"!?\[[^\]]*\]\(")
 REF_DEF_RE = re.compile(r"^\s*\[[^\]]+\]:\s*<?([^>\s]+)>?")

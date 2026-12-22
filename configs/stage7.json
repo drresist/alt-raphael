@@ -1,0 +1,119 @@
+{
+  "stage": 7,
+  "date": "2026-12-22",
+  "arch": "aarch64",
+  "device": "raphael",
+  "result": "success",
+  "dependencies": {
+    "stage6_boot_img_sha256": "0b7f7e6770f89ca28f001d8883b147721c35ace92b32e65aee9ce4b71059ca09",
+    "kernel_image_sha256": "a59433dc8174bd7224051530b7496b7eda02c0fcb62ea872c382c90d11adcfc5",
+    "ram_dtb_sha256": "feac218a905a496df0e0fde945b3416cd58f5ee82b851cab2d4d38abcb212e76",
+    "rootfs_tar_zst_sha256": "a4cb9f6f252c55068e21c5db1a25d35beeacaf4e4ee9917921ac4350a4c7423f",
+    "shim_sha256": "58b5e58a7537cf621254a75902aff6a14eb6672f54faafd75e966cfbeb7d5818",
+    "soc_dtb_board_sha256": "7af5f3c5804fcf912c25abbff08f4b82ee013174b44d7baf9916b3a55209665e"
+  },
+  "successful_boot": {
+    "image_path": "artifacts/stage7/slim3/boot.img",
+    "image_sha256": "fb4cff39131fa5bf6f990f6ddbdce171859207043e2f1616c87c9001884e8c82",
+    "image_size_bytes": 60108800,
+    "initramfs_path": "artifacts/stage7/initramfs-slim3.cpio.zst",
+    "initramfs_sha256": "32e5362de6d894256a52eacc62f0bdcb412bd7ec268f634c118ac531386d1a0d",
+    "initramfs_size_bytes": 51499937,
+    "boot_manifest_path": "artifacts/stage7/slim3/manifest.json",
+    "boot_manifest_sha256": "120d21620515b4500b09582f7809383948575e43b288724db5e8a4fe70f83903",
+    "boot_manifest_size_bytes": 1612,
+    "kernel_size_bytes": 502695,
+    "ramdisk_size_bytes": 59598744,
+    "id_sha1": "139244fca9dac34285679ebcc26dec22e6487c7d",
+    "initrd_start": "0x825e13f0",
+    "initrd_end": "0x856fe791",
+    "initrd_bytes": 51499937,
+    "startup_kernel_seconds": 2.558,
+    "startup_userspace_seconds": 6.312,
+    "startup_total_seconds": 8.87,
+    "note": "stage7 test-only slim rootfs with temporary sshd key, securetty ttyGS0 and autologin; canonical stage6 boot.img was not booted"
+  },
+  "attempts": [
+    {
+      "id": "full-diag",
+      "image_sha256": "a7742a8779dede8fe2ec9c22e095319b4e502656ecd2bc3b26d98099a3b652c7",
+      "image_size_bytes": 95928320,
+      "result": "black-screen after shim entry; fastboot still available; recovery"
+    },
+    {
+      "id": "small-rescue",
+      "image_sha256": "ea356516faa35cd2301d6ecbc71916e933e9129107791eb5c3c698f2b6bf87ac",
+      "image_size_bytes": 9371648,
+      "result": "rescue shell via ttyGS0; UDC configured; no block devices"
+    },
+    {
+      "id": "slim-blocked",
+      "image_sha256": "b16797c72c84d55fa13f79128bf6a62c291724c3c1863d9b9e42ab147710d861",
+      "image_size_bytes": 60112896,
+      "result": "systemd reached login but root autologin blocked by pam_securetty and agetty -o"
+    },
+    {
+      "id": "slim3-success",
+      "image_sha256": "fb4cff39131fa5bf6f990f6ddbdce171859207043e2f1616c87c9001884e8c82",
+      "image_size_bytes": 60108800,
+      "result": "systemd multi-user; serial root autologin; SSH publickey"
+    }
+  ],
+  "checks": {
+    "backup_hashes_verified_before_and_after": true,
+    "fastboot_allowlisted_fields_verified": true,
+    "hardware_booted": true,
+    "ram_rootfs_mounted": true,
+    "systemd_multi_user_reached": true,
+    "usb_gadget_configured": true,
+    "usb_network_usb0": true,
+    "serial_console_autologin": true,
+    "ssh_publickey_login": true,
+    "dmesg_journal_collected": true,
+    "orange_fox_restored": true,
+    "partition_hashes_unchanged": true,
+    "canonical_stage6_boot_img_booted": false
+  },
+  "artifacts": {
+    "fastboot_slim3_log": {
+      "path": "artifacts/stage7/fastboot-slim3.log",
+      "sha256": "7dd5a136cac08272eae2f25e3a8d4298382e12c286a23e4cc51d93536b0f1d71",
+      "size_bytes": 164
+    },
+    "console_autologin": {
+      "path": "artifacts/stage7/console-autologin.txt",
+      "sha256": "1eb63e3d1a5cae7a1337ba7f755cb044459bf38c029c91ef8c8ba4a997442cd3",
+      "size_bytes": 72
+    },
+    "console_diagnostics": {
+      "path": "artifacts/stage7/console-diagnostics.txt",
+      "sha256": "b969174ca54d57d9c28ce5a354977d06f46cd7196c51ca4803609102037db77f",
+      "size_bytes": 4677
+    },
+    "dmesg": {
+      "path": "artifacts/stage7/dmesg.txt",
+      "sha256": "a5f70a7185f0613d0537da1dee6646a44af742ef68845f9b3433709585275cb5",
+      "size_bytes": 35679
+    },
+    "journalctl": {
+      "path": "artifacts/stage7/journalctl.txt",
+      "sha256": "8143d1d9865594be5674967a5e62fc8ad58f9c49c5cc7ac6a703587c695f40ff",
+      "size_bytes": 71638
+    },
+    "ssh_check": {
+      "path": "artifacts/stage7/ssh-check.txt",
+      "sha256": "c04de129b571941af7a39270a517e979e62ccdbb1e6a5c96623395a3db74c3a2",
+      "size_bytes": 1645
+    },
+    "recovery_after_success": {
+      "path": "artifacts/stage7/recovery-after-success.json",
+      "sha256": "0c3a23536ad9ddb26467b127020f6075e19d89ff4eb45451b210a716f64d62f3",
+      "size_bytes": 1860
+    },
+    "qemu_usbtest_slim3": {
+      "path": "artifacts/stage7/qemu-usbtest-slim3.log",
+      "sha256": "eea96b52709af657e7e1845052ed0ef85f982774ceabae6b8e442fe7a5ef7c56",
+      "size_bytes": 38046
+    }
+  }
+}
