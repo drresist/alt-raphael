@@ -1,0 +1,126 @@
+{
+  "verified_on": "2026-12-22",
+  "pmaports_commit": "cfbc1de3c7de56251800d53d20afcf92c313aa12",
+  "kernel_commit": "1c2fe67fb1618b04732a1811c7a21d8ad3fabd31",
+  "version": "6.16.9",
+  "dtb": "qcom/sm8150-xiaomi-raphael.dtb",
+  "archive": {
+    "url": "https://github.com/qaz6750/linux-downstream/archive/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31.tar.gz",
+    "sha512": "41c217b823d4403440e9e850525c27d3d1be91ac2e42b536de8abd3f0ba882210e2668a95c3dc99fd4d79447262838bcc73abd4c13d1deb5c2cfff23043fdb1d",
+    "checksum_source": "kernel_apkbuild"
+  },
+  "patches": [],
+  "files": {
+    "kernel_apkbuild": {
+      "url": "https://gitlab.nura.eco/nura/pmaports/-/raw/cfbc1de3c7de56251800d53d20afcf92c313aa12/device/archived/linux-xiaomi-raphael/APKBUILD",
+      "sha256": "bf4a5f2cfb3810785ecf2f39858da9162f3fef2734390372f732eeebf8d605b0"
+    },
+    "device_apkbuild": {
+      "url": "https://gitlab.nura.eco/nura/pmaports/-/raw/cfbc1de3c7de56251800d53d20afcf92c313aa12/device/archived/device-xiaomi-raphael/APKBUILD",
+      "sha256": "84928a52b0c5c205059b87233a36dda2a866b32a94804d7748bc011bdc9e122e"
+    },
+    "deviceinfo": {
+      "url": "https://gitlab.nura.eco/nura/pmaports/-/raw/cfbc1de3c7de56251800d53d20afcf92c313aa12/device/archived/device-xiaomi-raphael/deviceinfo",
+      "sha256": "ff0f67c3aea643e5d5aa61c67b78f325e45749ebe8febb73ace51f9b7b4cf1fb",
+      "sha512": "5a4790e6c3c1070a19ffc2cfb18e49905c420ced11317cd468c0f4db4767c9b57290d1fadd822005d185f7cbc75b9bf362db401d552d9c0af53cf2de6f2df461"
+    },
+    "cmdline": {
+      "url": "https://gitlab.nura.eco/nura/pmaports/-/raw/cfbc1de3c7de56251800d53d20afcf92c313aa12/device/archived/device-xiaomi-raphael/kernel-cmdline.conf",
+      "sha256": "e9ee12f919b478628812bb7d3bef867f522f2de773cef4b686bdb07eec47ae95",
+      "sha512": "42d3a47ebc8109fc3bf1ac03ddae6254ca9bc7b0a64f58cfe652b30a40bdceddf09fd65a46fddeda0138d8b52dbccc2425da06f7705373f4a4ab0babaa35b150"
+    },
+    "config": {
+      "url": "https://gitlab.nura.eco/nura/pmaports/-/raw/cfbc1de3c7de56251800d53d20afcf92c313aa12/device/archived/linux-xiaomi-raphael/config-xiaomi-raphael.aarch64",
+      "sha256": "8eff6d86c6909418485d90614e25c8873d9e84c56effbc5a945ee859ddf4d788",
+      "sha512": "b971565cd8413d78c5c49357f33f1fda1fb89ad25a53fc97ca1a81c8b805fe79b2d191ccba549234c39399036e57ea5c93a6397ee960f10d24ac4cf850585e47"
+    },
+    "modules_initfs": {
+      "url": "https://gitlab.nura.eco/nura/pmaports/-/raw/cfbc1de3c7de56251800d53d20afcf92c313aa12/device/archived/device-xiaomi-raphael/modules-initfs",
+      "sha256": "4353ac04b12e98455998f5668483ef664b13b8fe56226e131b6690268e8bc58d",
+      "sha512": "d81350bb2c594d1c922b4eaa5f7ddd94ff5c52d915b6b34e01be2fddc5d624dea77343fab9b168acf889b55daa80a5deace6b81366d579816d5cc73b543a6826"
+    },
+    "kernel_makefile": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/Makefile",
+      "sha256": "58e82b8ceeea92044c6f63546040af1dd7d3b8af0788294fc89d6fd1d487f728"
+    },
+    "dtb_makefile": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/arch/arm64/boot/dts/qcom/Makefile",
+      "sha256": "44def516f7270871e05cf0255593e6729166516ebf0b63e66361c290b7d36a6b"
+    },
+    "dts": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/arch/arm64/boot/dts/qcom/sm8150-xiaomi-raphael.dts",
+      "sha256": "5b7bb27e2d313f25bab4894e8df1133eef01e3f7fd9c65c62f0356663351617d"
+    },
+    "defconfig": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/arch/arm64/configs/raphael_defconfig",
+      "sha256": "895952abca896ad7b6a73416b674fae1c3364cb35fcb232b5b63a568519b5f36"
+    },
+    "soc_dtsi": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/arch/arm64/boot/dts/qcom/sm8150.dtsi",
+      "sha256": "854ed27150df1e16a9f81b636cd344dff468169d796a92f157c8696756cde3a0"
+    },
+    "pmic_dtsi": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/arch/arm64/boot/dts/qcom/pm8150b.dtsi",
+      "sha256": "9a2b6a73e7ab3cd709e9aa0545b17b5b254ba727693780d2563daaee7fb1dde7"
+    },
+    "power_makefile": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/power/supply/Makefile",
+      "sha256": "f03fff158dc27f12e88c5536421c6d4fb7b5b1961c4a97c971991b7748b7fc4a"
+    },
+    "i2c_makefile": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/i2c/busses/Makefile",
+      "sha256": "5f48521b7c7fb081d28da2b071c7e682134e331cd8775ef77f8acb5587f45f78"
+    },
+    "dma_makefile": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/dma/qcom/Makefile",
+      "sha256": "51979a3fb844ef742ffd12c1c8948726dd33666941680b07b3a3be1c14520f60"
+    },
+    "touch_makefile": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/input/touchscreen/Makefile",
+      "sha256": "e207bc00c79e3d31870ce68a3d3d4ce41dde1d1507d8ab1ccad8bdbcf8d7a931"
+    },
+    "goodix_makefile": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/input/touchscreen/goodix_driver_gt9886/Makefile",
+      "sha256": "06f47eb207d8a8f4ade5a924afb4bacbdb839a9bfbccdb3f8a2cc52d54fc42b1"
+    },
+    "panel": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/gpu/drm/panel/panel-ss-ea8076-global.c",
+      "sha256": "c40c0b7d3ce889e00ace28521566d1b12497ba2640f541fa9a77627f3fa8f911"
+    },
+    "ether": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/usb/gadget/legacy/ether.c",
+      "sha256": "bb6ef222a1665d4227a3351d2777dd6bd27ddde3a3e53b803b88aab61cdbc3eb"
+    },
+    "legacy_kconfig": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/usb/gadget/legacy/Kconfig",
+      "sha256": "90be5b8e5ec623bd5895f355e67d47abb8084314c21ab636c0df5f014b700e73"
+    },
+    "legacy_makefile": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/usb/gadget/legacy/Makefile",
+      "sha256": "79e31c418e6219178c1a7171227b248e04f25a0660bd76c5c30115db163167dd"
+    },
+    "goodix_i2c": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_i2c.c",
+      "sha256": "86fc5974c9f2c92fddf4951b64e6517830ff4a7f08bbf4c345b7353e1ef71d78"
+    },
+    "goodix_core": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.c",
+      "sha256": "04598d2f31e29cdb3d5a6c11975a690158d24de2d711af3067ba38dfab7fadb9"
+    },
+    "goodix_config": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/input/touchscreen/goodix_driver_gt9886/goodix_cfg_bin.c",
+      "sha256": "96dc3e9bece467faae9a3425b925340db329d1ecd243dde0eb80f9bbd8877d32"
+    },
+    "goodix_update": {
+      "url": "https://raw.githubusercontent.com/qaz6750/linux-downstream/1c2fe67fb1618b04732a1811c7a21d8ad3fabd31/drivers/input/touchscreen/goodix_driver_gt9886/goodix_gtx8_update.c",
+      "sha256": "da412743aeb42d16d618902307988b3ebbf86f32a4f0d2f9616e3067892abab7"
+    }
+  },
+  "wiki": {
+    "url": "https://wiki.nura.eco/index.php?title=Xiaomi_Mi_9T_Pro_/_Redmi_K20_Pro_(xiaomi-raphael)&oldid=112036",
+    "revision": 112036,
+    "raw_url": "https://wiki.nura.eco/wiki/Xiaomi_Mi_9T_Pro_/_Redmi_K20_Pro_(xiaomi-raphael)?action=raw",
+    "raw_sha256": "68107f812b8daaa6fb5d76623e8eaa2b9b3975bf14c69f5aaca701d92cae93c9",
+    "status": "archived, WIP"
+  }
+}

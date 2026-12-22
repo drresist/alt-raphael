@@ -6,7 +6,7 @@
 
 ## Статус
 
-Этап 0 закрыт 2026-12-22. Этап 1 — `partial`: в Linux aarch64-госте под
+Этапы 0 и 2 закрыты 2026-12-22. Этап 1 — `partial`: в Linux aarch64-госте под
 QEMU/HVF (Apple M1) собран `alt-mobile-phosh-def` из закреплённых входов и
 загружен до приглашения входа; пакетный состав совпал с официальным образом
 11.0. Для приёмки по ADR-0002 нужен повтор на нативном Linux aarch64-хосте.
@@ -29,6 +29,7 @@ QEMU/HVF (Apple M1) собран `alt-mobile-phosh-def` из закреплён�
 - [docs/build-environment.md](docs/build-environment.md) — среда сборки и
   закреплённые входы этапа 1.
 - [docs/reports/stage-1.md](docs/reports/stage-1.md) — отчёт по этапу 1.
+- [Архивный порт Nura](docs/nura-baseline.md) и [отчёт по этапу 2](docs/reports/stage-2.md).
 
 ## Проверка
 

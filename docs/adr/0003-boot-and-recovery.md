@@ -14,7 +14,7 @@
   `deviceinfo_flash_offset_kernel="0x00008000"`,
   `deviceinfo_flash_offset_ramdisk="0x00000000"`,
   `deviceinfo_flash_offset_tags="0x00000100"`;
-- `deviceinfo_flash_pagesize="4096"`, `deviceinfo_sparse="true"`,
+- `deviceinfo_flash_pagesize="4096"`, `deviceinfo_flash_sparse="true"`,
   `deviceinfo_rootfs_image_sector_size="4096"`;
 - наличие раздела `vbmeta`.
 

@@ -4,7 +4,7 @@
 изменений — [docs/plan-review.md](docs/plan-review.md); исходный текст —
 [docs/archive/ROADMAP-v1.md](docs/archive/ROADMAP-v1.md).
 
-Статус: этап 0 закрыт (2026-12-22), этап 1 — `partial`: среда сборки ALT
+Статус: этапы 0 и 2 закрыты (2026-12-22), этап 1 — `partial`: среда сборки ALT
 Mobile воспроизведена в QEMU/HVF (Linux aarch64-гость на Apple M1);
 для приёмки по ADR-0002 нужен повтор на нативном Linux aarch64-хосте.
 Устройство не прошивалось и не изменялось. Любая запись в устройство —
@@ -207,6 +207,9 @@ alt-mobile-raphael/
 ### Этап 2. Архивный Nura baseline (справочно)
 
 Зависимости: этап 0. Не является gate для этапов 1, 3–14.
+
+Статус `done` на 2026-12-22. [Отчёт](docs/reports/stage-2.md),
+[исходные данные](docs/nura-baseline.md).
 
 Задачи:
 
