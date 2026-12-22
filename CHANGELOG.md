@@ -36,6 +36,9 @@
   `stage7-verify`; ALT Mobile 11.0 загружен на raphael через slim-вариант
   RAM-образа, проверены systemd, USB-сеть, консоль и SSH, возврат в
   OrangeFox и совпадение SHA256 четырёх разделов.
+- Этап 8: зафиксирована `docs/test-methods.md` — thermal zones и trip
+  points из DTB, холодные старты, 30-минутная нагрузка, зарядка и критерии
+  остановки до аппаратных проб.
 
 ### Changed
 

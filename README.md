@@ -48,6 +48,7 @@ RAM-образ не помещается в найденную область п
 - [docs/reports/stage-1.md](docs/reports/stage-1.md) — отчёт по этапу 1.
 - [docs/reports/stage-7.md](docs/reports/stage-7.md) — первая загрузка ALT
   на телефоне.
+- [docs/test-methods.md](docs/test-methods.md) — методика P0-тестов этапа 8.
 - [Архивный порт Nura](docs/nura-baseline.md) и [отчёт по этапу 2](docs/reports/stage-2.md).
 - [Карточка телефона](docs/device-info.md) и [возврат в OrangeFox](docs/recovery.md).
 
