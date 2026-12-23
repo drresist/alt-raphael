@@ -1,5 +1,7 @@
 # ALT Mobile на Xiaomi Mi 9T Pro (raphael)
 
+![ALT Mobile raphael](docs/images/banner.svg)
+
 Цель проекта — нативный порт ALT Mobile 11.0 (p11) для Xiaomi Mi 9T Pro /
 Redmi K20 Pro (`xiaomi-raphael`, Qualcomm SM8150): Linux работает на
 аппаратном обеспечении смартфона без Android, виртуализации и chroot.
@@ -46,11 +48,23 @@ ADR-0002; этап 9 закрыт с оговорками). Этап 10 (P1–P3
 - Живые операции вроде `unbind`/`bind` `slim-ngd` и `systemctl restart
   phosh` на работающей сессии небезопасны — см. отчёт этапа 10.
 
+## Скриншоты
+
+| | |
+|---|---|
+| ![Локскрин Phosh](docs/images/screen-lock.jpg) | ![Рабочий стол и приложения](docs/images/screen-apps.jpg) |
+| Локскрин Phosh | Рабочий стол и список приложений |
+| ![Настройки → Питание](docs/images/screen-settings.jpg) | ![Мобильные настройки → Композитор](docs/images/screen-composer.jpg) |
+| Настройки → Питание | Мобильные настройки → Композитор (GLES2/Freedreno) |
+
+Скриншоты сняты `grim` в Phosh-сессии на устройстве; исходные
+артефакты лежат вне Git в `artifacts/`.
+
 ## Публичный репозиторий
 
-- Проприетарная firmware, стоковые образы, дампы, логи и скриншоты
-  лежат вне Git в `artifacts/` (игнорируется `.gitignore`) и не должны
-  публиковаться.
+- Проприетарная firmware, стоковые образы, дампы и полные наборы
+  логов и скриншотов лежат вне Git в `artifacts/` (игнорируется
+  `.gitignore`) и не должны публиковаться.
 - В репозитории нет серийных номеров, IMEI, MAC-адресов, SSID и
   приватных ключей; в DTS используется только LAA-placeholder
   (`02:1a:7d:da:71:13`), в тестах — синтетические значения.
