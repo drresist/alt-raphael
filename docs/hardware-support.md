@@ -22,35 +22,40 @@ IPv6 link-local с публичным ключом. `systemctl is-system-running
 совпали SHA256 четырёх разделов.
 
 На [этапе 8](reports/stage-8.md) снята промежуточная P0-диагностика
-на образе с `layout_variant=p0`: циклы test1–test4 (RAM-загрузка через
-`fastboot boot`, запись в разделы не выполнялась). test2 добавил
-`monitored-battery`/`power-supplies` в DTS, test3 — initramfs с
-`goodix_gt9886_cfg_f11.bin` из стокового `boot.img`, test4 — узлы
-Type-C/VBUS. Возврат в OrangeFox после test1 выполнен 2026-12-23
-(~57 с), после test2 — за 24 с, после test3/test4 — со сверкой 4/4
-SHA256 (`artifacts/stage8/reboot-return-test1..2.log`,
-`recovery-after-test1..4.json`). Read-only логи лежат в
+на образе с `layout_variant=p0`: циклы test1–test7 (RAM-загрузка через
+`fastboot boot`, запись в разделы не выполнялась; test5b — повторные
+read-only измерения на test5). test2 добавил `monitored-battery`/`power-supplies`
+в DTS, test3 — initramfs с `goodix_gt9886_cfg_f11.bin` из стокового
+`boot.img`, test4 — узлы Type-C/VBUS, test5 — backport upstream SMB5 v4
+(`kernel/patches/0003`), test6 — `0003` + первая версия `0004`
+(`0x365`), test7 — `0004` с явным сбросом bit7 (зарядка пошла).
+Возврат в OrangeFox после test1 выполнен 2026-12-23 (~57 с), после
+test2 — за 24 с, после test5b — за 24 с, после test7 — за 23 с, после
+test3–test7 — со сверкой 4/4 SHA256 (`artifacts/stage8/reboot-return-test1..2.log`,
+`reboot-return-test5b.log`, `reboot-return-test7.log`,
+`recovery-after-test1..7.json`). Read-only логи лежат в
 `artifacts/stage8/diagnostics-2026-12-23/` и
-`artifacts/stage8/diagnostics-test2|test3|test4/` вне Git. Этап не
-закрыт.
+`artifacts/stage8/diagnostics-test2|test3|test4|test5|test5b|test6|test7/`
+вне Git. Этап не закрыт.
 
 | P0-компонент | Наш статус ALT | Основание и ограничение |
 |---|---|---|
-| Загрузка | `pass` (RAM, `layout_variant=p0`) | `artifacts/stage8/fastboot-test1.log:2-3` — `Sending`/`Booting OKAY`; test2–test4 — `fastboot-test2..4.log`; `01-uname.txt:5` — `6.16.9-alt-raphael #1 SMP ... aarch64`; `12-journal.txt:846,851` — `multi-user.target` за 8.074 с; `03-systemd.txt:5,9` — `degraded` только из-за `systemd-vconsole-setup`. Только RAM-загрузки, не три холодных старта |
+| Загрузка | `pass` (RAM, `layout_variant=p0`) | `artifacts/stage8/fastboot-test1.log:2-3` — `Sending`/`Booting OKAY`; test2–test7 — `fastboot-test2..7.log`; `01-uname.txt:5` — `6.16.9-alt-raphael #1 SMP ... aarch64`; `12-journal.txt:846,851` — `multi-user.target` за 8.074 с; `03-systemd.txt:5,9` — `degraded` только из-за `systemd-vconsole-setup`. Только RAM-загрузки, не три холодных старта |
 | Внутренняя память (UFS) | `pass` (чтение) | `05-block.txt:6,38-50` — `sda 53.5G` и `sdb`…`sde`; `11-dmesg.txt:585` — `[sda] Attached SCSI disk`; `14-ufs-read.txt:9-15` — `dd` 64 МиБ ×2, `rc=0`, 432 и 594 МБ/с. Запись не проверялась (в RAM-режиме запрещена). Тип контроллера требует уточнения: проба `ufshcd`, но модель `SDINDDH4-64G` — парт-номер SanDisk eMMC, не доказательство UFS |
 | Экран | `partial` | `08-display.txt:11-22` — `card0-DSI-1` connected/enabled, `fb0` `msmdrmfb` 1080×2340, backlight `ae94000.dsi.0`; `11-dmesg.txt:536,542,583` — msm bound/Initialized/msmdrmfb; `16-backlight.txt:5-9` — brightness 1024/2047, type `raw`. Текстовая консоль видна владельцу (наблюдение, не лог). `11-dmesg.txt:579-580` — `fb0: ... framebuffer is not in virtual address space`, требует разбора; яркость и визуальный контроль полностью не проверялись |
-| Touchscreen | `partial` | test1: `09-input.txt:5-30` — только `pm8941_pwrkey`, `pm8941_resin`, `gpio_keys`; `11-dmesg.txt:489` — `goodix_i2c 0-005d: Unable to get pinctrl`, `595,703` — `Direct firmware load for goodix_gt9886_cfg_f11.bin failed with error -2`. test3/test4 (cfg из стокового boot.img): `input: goodix_ts ... input3`, `/dev/input/event3`, `EV=b`, `ABS` (`diagnostics-test3/04-dmesg.txt:614`, `07-input.txt:37-46`; `diagnostics-test4/09-touch.txt:42-51`), IRQ `msmgpio 122 Edge` count=3, i2c `goodix_i2c`, name `gt9889`, cfg `panel_vendor=1`, `panel_color=2`, `panel_display=8` (`diagnostics-test3/serial-extra.txt:6,8,12`, `serial-extra2.txt:5-7`). Warning `pinctrl` остался и не блокирует. Физическое касание/события не проверялись — поэтому `partial`, не `pass`. Root cause — в отчёте этапа 8 |
-| USB | `pass` | `04-network.txt:7` — `usb0 UP 169.254.42.1/24`; `11-dmesg.txt:611-613` — gadget bound `a600000.usb`, `usb0`, CDC ACM `/dev/ttyGS0`; в test4 gadget также жив (`diagnostics-test4/04-dmesg.txt:606-607`, `11-misc.txt:112`); `11-dmesg.txt:707` — однократное `dwc3 ... request ... was not queued to ep1in` (аномалия) |
-| SSH | `pass` | `03-systemd.txt:13-36` — `sshd` active; `12-journal.txt:852-853,881` — `0.0.0.0:22`, `[::]:22`, `Accepted publickey`. В test2–test4 сессия шла через serial-консоль, SSH не использовался |
-| Зарядка | `partial` (не идёт) | test1: `06-power.txt:14,23,24` и `15-charging-trend.txt:18,23,24,44,49,50` — `qcom-battery` `STATUS=Charging`, `CAPACITY=92` (не растёт за 30 с), `TEMP=260`; `CURRENT_NOW` −190429→−171386 мкА, отдельного charger psy нет; `11-dmesg.txt:432,513-514` — `Failed to get charger supply: -19`, `Failed to get battery info`. test2: оба PSY (`pm8150b-charger`, `qcom-battery`), ошибок probe нет, но `ONLINE=0`, `STATUS=Discharging`, `CURRENT_NOW` −178710→−176757 мкА, `CAPACITY=86` (`diagnostics-test2/06-power-trend.txt:7-8,15-22,33-44,66-73,84-95`). test3: `ONLINE=0`, −181152→−175781 мкА, `CAPACITY=85` (`diagnostics-test3/09-power.txt:11-18,29-40,56-63,74-85`). test4: `tcpm-source-psy` `ONLINE=1`, 5000000 мкВ, `[C] PD PD_PPS`, `port0` sink/device (`diagnostics-test4/07-power.txt:54-63`, `08-typec-sysfs.txt:5-7`), но `pm8150b-charger` `ONLINE=0`, `STATUS=Discharging`, `qcom-battery` −173339→−178222 мкА, `CAPACITY=82` (`07-power.txt:12-21`, `07-power-trend.txt:3-21,24-42`). По `docs/test-methods.md` §5 нужен положительный ток — не выполнено |
-| Thermal control | `partial` | `07-thermal.txt` — 28 зон читаются, максимум ~33.8 °C (`cluster0`), trip points hot/passive/critical есть и соответствуют DTB; test3/test4 — максимум 31.9 °C (`diagnostics-test3/11-thermal.txt`, `diagnostics-test4/10-thermal.txt`); нагрузочного теста и митигации не было |
+| Touchscreen | `partial` | test1: `09-input.txt:5-30` — только `pm8941_pwrkey`, `pm8941_resin`, `gpio_keys`; `11-dmesg.txt:489` — `goodix_i2c 0-005d: Unable to get pinctrl`, `595,703` — `Direct firmware load for goodix_gt9886_cfg_f11.bin failed with error -2`. test3–test7 (cfg из стокового boot.img): `input: goodix_ts ... input3`, `/dev/input/event3`, `EV=b`, `ABS` (`diagnostics-test3/04-dmesg.txt:614`, `07-input.txt:37-46`; `diagnostics-test4/09-touch.txt:42-51`; `diagnostics-test5b/07-touch.txt:10,45-54`; `diagnostics-test7/08-touch.txt:10,47-56`), IRQ `msmgpio 122 Edge` count=3, i2c `goodix_i2c`, name `gt9889`, cfg `panel_vendor=1`, `panel_color=2`, `panel_display=8` (`diagnostics-test3/serial-extra.txt:6,8,12`, `serial-extra2.txt:5-7`). Warning `pinctrl` остался и не блокирует. Физическое касание/события не проверялись — поэтому `partial`, не `pass`. Root cause — в отчёте этапа 8 |
+| USB | `pass` | `04-network.txt:7` — `usb0 UP 169.254.42.1/24`; `11-dmesg.txt:611-613` — gadget bound `a600000.usb`, `usb0`, CDC ACM `/dev/ttyGS0`; в test4 и test7 gadget также жив (`diagnostics-test4/04-dmesg.txt:606-607`, `11-misc.txt:112`; `diagnostics-test7/08-touch.txt:15`); `11-dmesg.txt:707` — однократное `dwc3 ... request ... was not queued to ep1in` (аномалия) |
+| SSH | `pass` | `03-systemd.txt:13-36` — `sshd` active; `12-journal.txt:852-853,881` — `0.0.0.0:22`, `[::]:22`, `Accepted publickey`. В test2–test7 сессия шла через serial-консоль, SSH не использовался |
+| Зарядка | `partial` (test7: зарядка пошла; рост capacity не подтверждён) | test1: `06-power.txt:14,23,24` и `15-charging-trend.txt:18,23,24,44,49,50` — `qcom-battery` `STATUS=Charging`, `CAPACITY=92` (не растёт за 30 с), `TEMP=260`; `CURRENT_NOW` −190429→−171386 мкА, отдельного charger psy нет; `11-dmesg.txt:432,513-514` — `Failed to get charger supply: -19`, `Failed to get battery info`. test2: оба PSY (`pm8150b-charger`, `qcom-battery`), ошибок probe нет, но `ONLINE=0`, `STATUS=Discharging`, `CURRENT_NOW` −178710→−176757 мкА, `CAPACITY=86` (`diagnostics-test2/06-power-trend.txt:7-8,15-22,33-44,66-73,84-95`). test3: `ONLINE=0`, −181152→−175781 мкА, `CAPACITY=85`. test4: `tcpm-source-psy` `ONLINE=1`, 5000000 мкВ, `[C] PD PD_PPS`, `port0` sink/device (`diagnostics-test4/07-power.txt:54-63`, `08-typec-sysfs.txt:5-7`), но `ONLINE=0`, −173339→−178222 мкА, `CAPACITY=82`. test5/5b (0003): `ONLINE=0`, `110b=52`, `1108=01`, VBUS на USBIN 4.675 В/116–137 мА, но USBIN suspended (`diagnostics-test5/09-regdump-after.txt:12-13,27`, `diagnostics-test5b/03-iio.txt:25-28`). test6 (0003+0004 v1): `1365=a5`, `1380=d4`, `ONLINE=0`, −187→−263 мА. test7 (0004 с bit7): `pm8150b-charger` `ONLINE=1`, `STATUS=Charging`, `CURRENT_NOW` 53845→153435, `USB_TYPE=CDP`; `qcom-battery` `Not charging`→`Charging`, −195800→−66894, `CAPACITY=65` не выросла за 30 с (`diagnostics-test7/04-power-trend.txt`). По `docs/test-methods.md` §5 положительный ток есть на charger psy, но подтверждение роста capacity/длительный тест ещё нужны |
+| Thermal control | `partial` | `07-thermal.txt` — 28 зон читаются, максимум ~33.8 °C (`cluster0`), trip points hot/passive/critical есть и соответствуют DTB; test3–test7 — максимум 31.9–32.6 °C (`diagnostics-test3/11-thermal.txt`, `diagnostics-test4/10-thermal.txt`, `diagnostics-test5/11-thermal.txt`, `diagnostics-test6/09-thermal.txt`, `diagnostics-test7/09-thermal.txt`); нагрузочного теста и митигации не было |
 
 Остальные P1–P3 под ALT остаются `untested`. Эти статусы не закрывают
 критерий этапа 8: нужны три холодных старта (сейчас только RAM-циклы
-test1–test4), физическое касание/`evtest`, полный экран/яркость,
-подтверждённая зарядка, нагрузочный thermal-тест и 30-минутный
-smoke-тест; возвраты в OrangeFox со сверкой SHA256 после test1–test4
-уже выполнены, сверка нужна после каждого следующего цикла.
+test1–test7), физическое касание/`evtest`, полный экран/яркость,
+длительное подтверждение зарядки (рост capacity), нагрузочный
+thermal-тест и 30-минутный smoke-тест; возвраты в OrangeFox со сверкой
+SHA256 после test1–test7 уже выполнены, сверка нужна после каждого
+следующего цикла.
 
 ## Предварительные статусы
 

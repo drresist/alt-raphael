@@ -99,6 +99,15 @@ STAGE4_OUT=~/raphael/kbuild JOBS=4 \
 Полный лог — `artifacts/stage4/logs/build.log`.
 `make validate` и `make stage4-verify` проходят.
 
+Для этапа 8 в `kernel/patches/` добавлены локальные патчи SMB5:
+`0003-qcom-smbx-backport-smb5-upstream.patch` (backport upstream SMB5 v4)
+и `0004-qcom-smbx-smb5-usbin-fixes.patch` (`USBIN_LOAD_CFG 0x65→0x365` и
+явный сброс `SUSPEND_ON_COLLAPSE_USBIN_BIT` в маске AICL-опций); они
+применяются последовательно, проверено `cmp`. Собранное с ними ядро
+`Image-smb7` получило зарядку на устройстве (`ONLINE=1`, `Charging`,
+ток ~153 мА). Подробности и логи — в
+[reports/stage-8.md](reports/stage-8.md).
+
 Компиляция дала 16 предупреждений, все в downstream-коде Goodix и
 `drivers/power/supply/qcom_fg.c` (missing prototypes, VLA); `WARNING:
 modpost` не было. Дополнительно Kconfig сообщил о 9 переопределениях

@@ -1,0 +1,393 @@
+Backport of upstream qcom_smbx SMB5 fixes (v4, Robin Snyders / Casey Connolly,
+2026-08; https://lkml.iu.edu/2608.2/07900.html). Not in mainline as of 2026-12-23.
+Source commit context: downstream 6.16.9, 1c2fe67fb1618b04732a1811c7a21d8ad3fabd31.
+
+diff --git a/drivers/power/supply/qcom_smbx.c b/drivers/power/supply/qcom_smbx.c
+--- a/drivers/power/supply/qcom_smbx.c
++++ b/drivers/power/supply/qcom_smbx.c
+@@ -106,6 +106,8 @@
+ #define VCONN_OC_CFG_BIT				BIT(1)
+ 
+ #define USBIN_OPTIONS_1_CFG				0x362
++#define HVDCP_AUTH_ALG_EN_CFG_BIT			BIT(6)
++#define HVDCP_AUTONOMOUS_MODE_EN_CFG_BIT		BIT(5)
+ #define AUTO_SRC_DETECT_BIT				BIT(3)
+ #define HVDCP_EN_BIT					BIT(2)
+ 
+@@ -141,7 +143,7 @@
+ #define USBIN_CONT_AICL_THRESHOLD_CFG			0x384
+ #define USBIN_CONT_AICL_THRESHOLD_CFG_MASK		GENMASK(5, 0)
+ 
+-#define ICL_STATUS(smb)					(SMB_REG_OFFSET(smb) + 0x07)
++#define ICL_STATUS(smb)					(SMB_REG_OFFSET(smb) + ((smb)->gen == SMB2 ? 0x07 : 0x08))
+ #define INPUT_CURRENT_LIMIT_MASK			GENMASK(7, 0)
+ 
+ #define POWER_PATH_STATUS(smb)				(SMB_REG_OFFSET(smb) + 0x0B)
+@@ -187,6 +189,7 @@
+ #define AICL_RERUN_TIME_CFG				0x661
+ #define AICL_RERUN_TIME_MASK				GENMASK(1, 0)
+ #define AIC_RERUN_TIME_3_SECS				0x0
++#define AIC_RERUN_TIME_12_SECS				0x1
+ 
+ /* FIXME: probably remove this so we get parallel charging? */
+ #define STAT_CFG					0x690
+@@ -201,7 +204,7 @@
+ #define CURRENT_SCALE_FACTOR				25000
+ /* clang-format on */
+ 
+-enum charger_status {
++enum smb2_charger_status {
+ 	TRICKLE_CHARGE = 0,
+ 	PRE_CHARGE,
+ 	FAST_CHARGE,
+@@ -210,6 +213,17 @@
+ 	TERMINATE_CHARGE,
+ 	INHIBIT_CHARGE,
+ 	DISABLE_CHARGE,
++};
++
++enum smb5_charger_status {
++	SMB5_INHIBIT_CHARGE = 0,
++	SMB5_TRICKLE_CHARGE,
++	SMB5_PRE_CHARGE,
++	SMB5_FULLON_CHARGE,
++	SMB5_TAPER_CHARGE,
++	SMB5_TERMINATE_CHARGE,
++	SMB5_PAUSE_CHARGE,
++	SMB5_DISABLE_CHARGE,
+ };
+ 
+ struct smb_init_register {
+@@ -343,7 +357,7 @@
+ 		mask = SMB2_CHARGER_ERROR_STATUS_BAT_OV_BIT;
+ 		break;
+ 	case SMB5:
+-		reg = BATTERY_CHARGER_STATUS_7;
++		reg = BATTERY_CHARGER_STATUS_2;
+ 		mask = SMB5_CHARGER_ERROR_STATUS_BAT_OV_BIT;
+ 		break;
+ 	}
+@@ -352,7 +366,7 @@
+ 	if (rc)
+ 		return rc;
+ 
+-	return !!(reg & mask);
++	return !!(val & mask);
+ }
+ 
+ static int smb_get_prop_status(struct smb_chip *chip, int *val)
+@@ -386,6 +400,28 @@
+ 	}
+ 
+ 	stat = stat & BATTERY_CHARGER_STATUS_MASK;
++
++	if (chip->gen == SMB5) {
++		switch (stat) {
++		case SMB5_TRICKLE_CHARGE:
++		case SMB5_PRE_CHARGE:
++		case SMB5_FULLON_CHARGE:
++		case SMB5_TAPER_CHARGE:
++			*val = POWER_SUPPLY_STATUS_CHARGING;
++			return 0;
++		case SMB5_TERMINATE_CHARGE:
++		case SMB5_INHIBIT_CHARGE:
++			*val = POWER_SUPPLY_STATUS_FULL;
++			return 0;
++		case SMB5_PAUSE_CHARGE:
++		case SMB5_DISABLE_CHARGE:
++			*val = POWER_SUPPLY_STATUS_NOT_CHARGING;
++			return 0;
++		default:
++			*val = POWER_SUPPLY_STATUS_UNKNOWN;
++			return 0;
++		}
++	}
+ 
+ 	switch (stat) {
+ 	case TRICKLE_CHARGE:
+@@ -414,7 +450,7 @@
+ 	int rc = regmap_read(chip->regmap, chip->base + ICL_STATUS(chip), val);
+ 
+ 	if (rc >= 0)
+-		*val *= CURRENT_SCALE_FACTOR;
++		*val *= chip->gen == SMB2 ? CURRENT_SCALE_FACTOR : 50000;
+ 	return rc;
+ }
+ 
+@@ -422,12 +458,13 @@
+ {
+ 	unsigned char val_raw;
+ 
+-	if (val > 4800000) {
++	if (val > (chip->gen == SMB2 ? 4800000 : 5000000)) {
+ 		dev_err(chip->dev,
+-			"Can't set current limit higher than 4800000uA");
++			"Can't set current limit higher than %uuA",
++			chip->gen == SMB2 ? 4800000 : 5000000);
+ 		return -EINVAL;
+ 	}
+-	val_raw = val / CURRENT_SCALE_FACTOR;
++	val_raw = val / (chip->gen == SMB2 ? CURRENT_SCALE_FACTOR : 50000);
+ 
+ 	return regmap_write(chip->regmap, chip->base + USBIN_CURRENT_LIMIT_CFG,
+ 			    val_raw);
+@@ -488,12 +525,10 @@
+ static int smb_get_iio_chan(struct smb_chip *chip, struct iio_channel *chan,
+ 			     int *val)
+ {
+-	int rc;
+-	union power_supply_propval status;
++	int rc, status;
+ 
+-	rc = power_supply_get_property(chip->chg_psy, POWER_SUPPLY_PROP_STATUS,
+-				       &status);
+-	if (rc < 0 || status.intval != POWER_SUPPLY_STATUS_CHARGING) {
++	rc = smb_get_prop_status(chip, &status);
++	if (rc < 0 || status != POWER_SUPPLY_STATUS_CHARGING) {
+ 		*val = 0;
+ 		return 0;
+ 	}
+@@ -590,12 +625,31 @@
+ 	}
+ }
+ 
++static int smb_get_prop_current_now(struct smb_chip *chip, int *val)
++{
++	s64 current_ua;
++	int rc;
++
++	rc = smb_get_iio_chan(chip, chip->usb_in_i_chan, val);
++	if (rc < 0)
++		return rc;
++
++	if (chip->gen == SMB2)
++		return 0;
++
++	current_ua = (s64)*val * 5;
++	if (current_ua < INT_MIN || current_ua > INT_MAX)
++		return -ERANGE;
++
++	*val = (int)current_ua;
++	return 0;
++}
++
+ static int smb_get_property(struct power_supply *psy,
+ 			     enum power_supply_property psp,
+ 			     union power_supply_propval *val)
+ {
+ 	struct smb_chip *chip = power_supply_get_drvdata(psy);
+-	int ret;
+ 
+ 	switch (psp) {
+ 	case POWER_SUPPLY_PROP_MANUFACTURER:
+@@ -607,16 +661,10 @@
+ 	case POWER_SUPPLY_PROP_CURRENT_MAX:
+ 		return smb_get_current_limit(chip, &val->intval);
+ 	case POWER_SUPPLY_PROP_CURRENT_NOW:
+-		return smb_get_iio_chan(chip, chip->usb_in_i_chan,
+-					 &val->intval);
++		return smb_get_prop_current_now(chip, &val->intval);
+ 	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
+-		ret = smb_get_iio_chan(chip, chip->usb_in_v_chan,
++		return smb_get_iio_chan(chip, chip->usb_in_v_chan,
+ 					 &val->intval);
+-		if (!ret) {
+-			if (chip->gen == SMB5)
+-				val->intval *= 16;
+-		}
+-		return ret;
+ 	case POWER_SUPPLY_PROP_ONLINE:
+ 		return smb_get_prop_usb_online(chip, &val->intval);
+ 	case POWER_SUPPLY_PROP_STATUS:
+@@ -726,49 +774,18 @@
+ 
+ /* Init sequence derived from vendor downstream driver */
+ static const struct smb_init_register smb5_init_seq[] = {
+-	{ .addr = USBIN_CMD_IL, .mask = USBIN_SUSPEND_BIT, .val = 0 },
+ 	/*
+-	 * By default configure us as an upstream facing port
+-	 * FIXME: This will be handled by the type-c driver
+-	 */
+-	{ .addr = SMB5_TYPE_C_MODE_CFG,
+-	  .mask = SMB5_EN_TRY_SNK_BIT | SMB5_EN_SNK_ONLY_BIT,
+-	  .val = SMB5_EN_TRY_SNK_BIT },
+-	{ .addr = SMB5_TYPEC_TYPE_C_VCONN_CONTROL,
+-	  .mask = SMB5_VCONN_EN_ORIENTATION_BIT | SMB5_VCONN_EN_SRC_BIT |
+-		  SMB5_VCONN_EN_VALUE_BIT,
+-	  .val = SMB2_VCONN_EN_SRC_BIT },
+-	{ .addr = SMB5_DEBUG_ACCESS_SRC_CFG,
+-	  .mask = SMB5_EN_UNORIENTED_DEBUG_ACCESS_SRC_BIT,
+-	  .val = SMB5_EN_UNORIENTED_DEBUG_ACCESS_SRC_BIT },
+-	{ .addr = SMB5_TYPE_C_EXIT_STATE_CFG,
+-	  .mask = SMB5_SEL_SRC_UPPER_REF_BIT,
+-	  .val = SMB5_SEL_SRC_UPPER_REF_BIT },
+-	/*
+-	 * Disable Type-C factory mode and stay in Attached.SRC state when VCONN
+-	 * over-current happens
++	 * TCPM owns the separate Type-C peripheral (0x15xx). This register only
++	 * controls how the charger's USBIN peripheral starts BC1.2 detection.
+ 	 */
+ 	{ .addr = TYPE_C_CFG,
+ 	  .mask = APSD_START_ON_CC_BIT,
+ 	  .val = 0 },
+-	{ .addr = SMB5_TYPE_C_DEBUG_ACCESS_SINK,
+-	  .mask = SMB5_TYPEC_DEBUG_ACCESS_SINK_MASK,
+-	  .val = 0x17 },
+-	/* Configure VBUS for software control */
+-	{ .addr = OTG_CFG, .mask = OTG_EN_SRC_CFG_BIT, .val = 0 },
+-	/*
+-	 * Recharge when State Of Charge drops below 98%.
+-	 */
+-	{ .addr = SMB5_CHARGE_RCHG_SOC_THRESHOLD_CFG_REG,
+-	  .mask = SMB5_CHARGE_RCHG_SOC_THRESHOLD_CFG_MASK,
+-	  .val = 250 },
+-	/* Enable charging */
+-	{ .addr = CHARGING_ENABLE_CMD,
+-	  .mask = CHARGING_ENABLE_CMD_BIT,
+-	  .val = CHARGING_ENABLE_CMD_BIT },
+-	/* Enable BC1P2 auto Src detect */
++	/* Enable BC1.2 source detection without unsupported HVDCP negotiation */
+ 	{ .addr = USBIN_OPTIONS_1_CFG,
+-	  .mask = AUTO_SRC_DETECT_BIT,
++	  .mask = HVDCP_AUTH_ALG_EN_CFG_BIT |
++		  HVDCP_AUTONOMOUS_MODE_EN_CFG_BIT | AUTO_SRC_DETECT_BIT |
++		  HVDCP_EN_BIT,
+ 	  .val = AUTO_SRC_DETECT_BIT },
+ 	/* Set the default SDP charger type to a 500ma USB 2.0 port */
+ 	{ .addr = USBIN_ICL_OPTIONS,
+@@ -787,24 +804,16 @@
+ 		  BARK_WDOG_INT_EN_BIT,
+ 	  .val = 0 },
+ 	/*
+-	 * Enable Automatic Input Current Limit, this will slowly ramp up the current
+-	 * When connected to a wall charger, and automatically stop when it detects
+-	 * the charger current limit (voltage drop?) or it reaches the programmed limit.
++	 * Enable periodic hardware AICL (12 s rerun); leave ADC-based AICL off.
+ 	 */
+ 	{ .addr = USBIN_AICL_OPTIONS_CFG,
+ 	  .mask = USBIN_AICL_PERIODIC_RERUN_EN_BIT | USBIN_AICL_ADC_EN_BIT
+ 			| USBIN_AICL_EN_BIT | SUSPEND_ON_COLLAPSE_USBIN_BIT,
+-	  .val = USBIN_AICL_PERIODIC_RERUN_EN_BIT | USBIN_AICL_ADC_EN_BIT
+-			| USBIN_AICL_EN_BIT | SUSPEND_ON_COLLAPSE_USBIN_BIT },
+-	/*
+-	 * This overrides all of the other current limit configs and is
+-	 * expected to be used for setting limits based on temperature.
+-	 * We set some relatively safe default value while still allowing
+-	 * a comfortably fast charging rate.
+-	 */
+-	{ .addr = FAST_CHARGE_CURRENT_CFG,
+-	  .mask = FAST_CHARGE_CURRENT_SETTING_MASK,
+-	  .val = 1950000 / CURRENT_SCALE_FACTOR },
++	  .val = USBIN_AICL_PERIODIC_RERUN_EN_BIT | USBIN_AICL_EN_BIT |
++		 SUSPEND_ON_COLLAPSE_USBIN_BIT },
++	{ .addr = AICL_RERUN_TIME_CFG,
++	  .mask = AICL_RERUN_TIME_MASK,
++	  .val = AIC_RERUN_TIME_12_SECS },
+ };
+ 
+ /* Init sequence derived from vendor downstream driver */
+@@ -978,6 +987,7 @@
+ 	struct power_supply_desc *desc;
+ 	struct smb_chip *chip;
+ 	const struct smb_match_data *match_data;
++	int fcc_ua, voltage_sel, voltage_uv;
+ 	int rc, irq;
+ 
+ 	chip = devm_kzalloc(&pdev->dev, sizeof(*chip), GFP_KERNEL);
+@@ -1013,6 +1023,22 @@
+ 	chip->gen = match_data->gen;
+ 
+ 	dev_info(chip->dev, "Generation %s\n", chip->gen == SMB2 ? "SMB2" : "SMB5");
++
++	if (chip->gen == SMB5) {
++		/* Suspend input and stop charging while configuring SMB5. */
++		rc = regmap_update_bits(chip->regmap, chip->base + USBIN_CMD_IL,
++					USBIN_SUSPEND_BIT, USBIN_SUSPEND_BIT);
++		if (rc < 0)
++			return dev_err_probe(chip->dev, rc,
++					     "could not suspend USB input\n");
++
++		rc = regmap_update_bits(chip->regmap,
++					chip->base + CHARGING_ENABLE_CMD,
++					CHARGING_ENABLE_CMD_BIT, 0);
++		if (rc < 0)
++			return dev_err_probe(chip->dev, rc,
++					     "could not disable charging\n");
++	}
+ 
+ 	rc = smb_init_hw(chip, match_data->init_seq, match_data->init_seq_len);
+ 	if (rc < 0)
+@@ -1050,9 +1076,19 @@
+ 		return dev_err_probe(chip->dev, rc,
+ 				     "Failed to init status change work\n");
+ 
+-	rc = (chip->batt_info->voltage_max_design_uv - 3487500) / 7500 + 1;
++	if (chip->gen == SMB5) {
++		voltage_uv = chip->batt_info->voltage_max_design_uv;
++		if (voltage_uv < 3600000 || voltage_uv > 4790000)
++			return dev_err_probe(chip->dev, -EINVAL,
++					     "float voltage %d uV out of range\n",
++					     voltage_uv);
++		voltage_sel = (voltage_uv - 3600000) / 10000;
++	} else {
++		voltage_sel = (chip->batt_info->voltage_max_design_uv - 3487500)
++			      / 7500 + 1;
++	}
+ 	rc = regmap_update_bits(chip->regmap, chip->base + FLOAT_VOLTAGE_CFG,
+-				FLOAT_VOLTAGE_SETTING_MASK, rc);
++				FLOAT_VOLTAGE_SETTING_MASK, voltage_sel);
+ 	if (rc < 0)
+ 		return dev_err_probe(chip->dev, rc, "Couldn't set vbat max\n");
+ 
+@@ -1089,18 +1125,48 @@
+ 	 * would expect this to be changed dynamically based on temperature
+ 	 * reporting.
+ 	 */
+-	rc = regmap_write(chip->regmap, chip->base + FAST_CHARGE_CURRENT_CFG,
+-			  1950000 / CURRENT_SCALE_FACTOR);
++	if (chip->gen == SMB5)
++		fcc_ua = chip->batt_info->constant_charge_current_max_ua > 0 ?
++			 chip->batt_info->constant_charge_current_max_ua : DCP_CURRENT_UA;
++	else
++		fcc_ua = 1950000;
++	rc = regmap_update_bits(chip->regmap, chip->base + FAST_CHARGE_CURRENT_CFG,
++				FAST_CHARGE_CURRENT_SETTING_MASK,
++				fcc_ua / (chip->gen == SMB2 ?
++					  CURRENT_SCALE_FACTOR : 50000));
+ 	if (rc < 0)
+ 		return dev_err_probe(chip->dev, rc,
+ 				     "Couldn't write fast charge current cfg");
+ 
+ 	rc = regmap_write_bits(chip->regmap, chip->base + AICL_RERUN_TIME_CFG,
+-			       AICL_RERUN_TIME_MASK, AIC_RERUN_TIME_3_SECS);
++			       AICL_RERUN_TIME_MASK,
++			       chip->gen == SMB5 ? AIC_RERUN_TIME_12_SECS :
++					   AIC_RERUN_TIME_3_SECS);
+ 	if (rc < 0)
+ 		return dev_err_probe(chip->dev, rc,
+ 				     "Couldn't write fast AICL rerun time");
+ 
++	if (chip->gen == SMB5) {
++		rc = smb_set_current_limit(chip, SDP_CURRENT_UA);
++		if (rc < 0)
++			return dev_err_probe(chip->dev, rc,
++					     "Couldn't set USB input current\n");
++
++		rc = regmap_update_bits(chip->regmap,
++					chip->base + CHARGING_ENABLE_CMD,
++					CHARGING_ENABLE_CMD_BIT,
++					CHARGING_ENABLE_CMD_BIT);
++		if (rc < 0)
++			return dev_err_probe(chip->dev, rc,
++					     "could not enable charging\n");
++
++		rc = regmap_update_bits(chip->regmap, chip->base + USBIN_CMD_IL,
++					USBIN_SUSPEND_BIT, 0);
++		if (rc < 0)
++			return dev_err_probe(chip->dev, rc,
++					     "could not enable USB input\n");
++	}
++
+ 	/* Initialise charger state */
+ 	schedule_delayed_work(&chip->status_change_work, 0);
+ 

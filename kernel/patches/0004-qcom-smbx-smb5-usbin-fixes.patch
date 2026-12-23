@@ -1,0 +1,29 @@
+diff --git a/drivers/power/supply/qcom_smbx.c b/drivers/power/supply/qcom_smbx.c
+--- a/drivers/power/supply/qcom_smbx.c
++++ b/drivers/power/supply/qcom_smbx.c
+@@ -111,7 +111,7 @@
+ #define AUTO_SRC_DETECT_BIT				BIT(3)
+ #define HVDCP_EN_BIT					BIT(2)
+ 
+-#define USBIN_LOAD_CFG					0x65
++#define USBIN_LOAD_CFG					0x365
+ #define ICL_OVERRIDE_AFTER_APSD_BIT			BIT(4)
+ 
+ #define USBIN_ICL_OPTIONS				0x366
+@@ -805,12 +805,14 @@
+ 	  .val = 0 },
+ 	/*
+ 	 * Enable periodic hardware AICL (12 s rerun); leave ADC-based AICL off.
++	 * Explicitly clear SUSPEND_ON_COLLAPSE_USBIN_BIT: it must be in the mask
++	 * so the register write resets it to 0. On a weak source AICL should
++	 * lower the input current limit instead of suspending USBIN.
+ 	 */
+ 	{ .addr = USBIN_AICL_OPTIONS_CFG,
+ 	  .mask = USBIN_AICL_PERIODIC_RERUN_EN_BIT | USBIN_AICL_ADC_EN_BIT
+ 			| USBIN_AICL_EN_BIT | SUSPEND_ON_COLLAPSE_USBIN_BIT,
+-	  .val = USBIN_AICL_PERIODIC_RERUN_EN_BIT | USBIN_AICL_EN_BIT |
+-		 SUSPEND_ON_COLLAPSE_USBIN_BIT },
++	  .val = USBIN_AICL_PERIODIC_RERUN_EN_BIT | USBIN_AICL_EN_BIT },
+ 	{ .addr = AICL_RERUN_TIME_CFG,
+ 	  .mask = AICL_RERUN_TIME_MASK,
+ 	  .val = AIC_RERUN_TIME_12_SECS },

@@ -53,6 +53,9 @@
 | S33 | Тот же стоковый `images/boot.img` (S32) | Appended FDT #0 (499823 байта) — factory `base-0.dtb` для SM8150 v2, SHA256 `2a1ec87b98bf1c63f6f0a0fc3c5755b5503a701fb3b69184613069bb06d58db4`; восстановлен в `artifacts/stage8/firmware/base-0.dtb` (ранее в Git/на диске не хранился) | проверено 2026-12-23 | проприетарные компоненты, локально |
 | S34 | [Xiaomi_Kernel_OpenSource, raphael-p-oss](https://github.com/MiCode/Xiaomi_Kernel_OpenSource/tree/663db50e195a8a54c8565ac4ab0c6d9ba7d80db0), [GengWei1997/firmware-xiaomi-raphael](https://github.com/GengWei1997/firmware-xiaomi-raphael/tree/137fd064), [dabao1955/pmos_firmware_xiaomi_raphael](https://github.com/dabao1955/pmos_firmware_xiaomi_raphael/tree/cf9d303a) | Публичные альтернативы cfg для сравнения, **не использованы**: OSS `.ihex` декодируется в 1730 байт SHA256 `35f340a82045519f58372bb3d441173c496128e01b7d43faea753d6a53602992` (совпадает с GengWei1997), отличается от стокового 33 байтами; dabao1955 — 1830 байт SHA256 `a5d7ab4a4e732aa643a6abc8c2d6735ee632d89caf0f5d75f7951c635bedc6a6`, происхождение не подтверждено (`pmaports` `firmware-xiaomi-raphael` тянет именно его). Используется стоковый `fb5747…` | commit `663db50e195a8a54c8565ac4ab0c6d9ba7d80db0`, `137fd064…`, `cf9d303a…`; проверено 2026-12-23 | GPL-2.0 (OSS), лицензии остальных не проверялись |
 
+| S35 | [SMB5 v4 1/2](https://lkml.iu.edu/2608.2/07900.html), [SMB5 v4 2/2](https://lkml.iu.edu/2608.2/07902.html) (Robin Snyders / Casey Connolly) | Upstream-серия SMB5: убраны записи Type-C/VBUS из SMB5 init, порядок USBIN probe, ICL 500 мА, `ICL_STATUS` SMB5 `0x108`, без `*16`, шаги float/fast, charge status. Локально применяется как `kernel/patches/0003-qcom-smbx-backport-smb5-upstream.patch`; на 2026-12-23 в mainline `linux` master SMB5 ещё нет | v4 — август 2026 (проверено 2026-12-23); v3 — 2026-08-13; v2 — 2026-08-12 | публичный архив; патчи для Linux — GPL-2.0 |
+| S36 | Регистры SMB5 и локальный патч `kernel/patches/0004-qcom-smbx-smb5-usbin-fixes.patch` | `USBIN_LOAD_CFG 0x65→0x365` (запись шла в `0x1065`) и явный сброс `SUSPEND_ON_COLLAPSE_USBIN_BIT` (bit7) в маске AICL-опций: на test5/test6 `110b=52`, `1380=d4`, на test7 `110b=95`, `1380=54`, зарядка пошла. Патч локальный, в upstream не входит; применяется поверх S35 | дата 2026-12-23, проверено регистрами test5–test7 | собственные наблюдения; производный от Linux GPL-2.0 |
+
 Примечание к S01: шаблон `Infobox device` не признаёт значение
 `category=archived`, поэтому страница попадает в `Pages with invalid category`,
 а не в `Category:Archived`. Архивный статус подтверждается самим полем,
@@ -93,8 +96,11 @@ oldid/дата обращения, а не SHA256. Перед следующим
 - На этапе 8 (2026-12-23) provenance `goodix_gt9886_cfg_f11.bin`
   подтверждён по стоковому `boot.img` V12.5.6.0.RFKCNXM (SHA `fb5747…`),
   factory `base-0.dtb` восстановлен из его appended FDT #0 (SHA `2a1ec87b…`);
-  публичные альтернативы cfg (S34) не использованы. Логи циклов test2–test4 —
-  `artifacts/stage8/diagnostics-test2|test3|test4/`.
+  публичные альтернативы cfg (S34) не использованы. Логи циклов test2–test7 —
+  `artifacts/stage8/diagnostics-test2|test3|test4|test5|test5b|test6|test7/`.
+  Root cause зарядки установлен: backport S35 (0003) и локальный S36 (0004);
+  на test7 зарядка пошла (`ONLINE=1`, `Charging`, ~153 мА), рост capacity
+  ещё не подтверждён.
 - Статусы железа в [hardware-support.md](hardware-support.md) — пересказ WIP
   wiki, а не результаты наших тестов.
 

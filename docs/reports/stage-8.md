@@ -1,20 +1,27 @@
-# Отчёт по этапу 8 — P0-диагностика и циклы test1–test4 (промежуточный)
+# Отчёт по этапу 8 — P0-диагностика и циклы test1–test7 (промежуточный)
 
 Дата проверки — 2026-12-23. Это **промежуточная диагностика этапа 8**:
-этап **не закрыт**. На образе `layout_variant=p0` выполнены четыре цикла
+этап **не закрыт**. На образе `layout_variant=p0` выполнены восемь циклов
 временной загрузки в ОЗУ через `fastboot boot`: test1 (исходный P0),
 test2 (фикс `monitored-battery`/`power-supplies` в DTS), test3 (тот же
-DTB и initramfs с cfg Goodix), test4 (DTS с Type-C/VBUS). Запись в
-разделы не выполнялась. После каждого цикла выполнен обычный `reboot`
-через serial-консоль; после test1 устройство вернулось в OrangeFox
-R11.1_4 за ~57 с, после test2 — за 24 с, после test3 и test4 сверка
-дала 4/4 SHA256 (`artifacts/stage8/reboot-return-test1.log`,
-`artifacts/stage8/reboot-return-test2.log`,
-`artifacts/stage8/recovery-after-test1.json` …
-`recovery-after-test4.json`). Все данные ниже взяты из read-only логов
-в `artifacts/stage8/diagnostics-2026-12-23/` и
-`artifacts/stage8/diagnostics-test2|test3|test4/` вне Git; для `pass`
-указан файл и строка лога.
+DTB и initramfs с cfg Goodix), test4 (DTS с Type-C/VBUS), test5 (ядро с
+backport upstream SMB5 v4 — патч `0003`), test5b (повторные read-only
+измерения на том же test5), test6 (ядро `0003` + первая версия
+локального `0004`) и test7 (ядро с `0004`, где `SUSPEND_ON_COLLAPSE_USBIN_BIT`
+явно сброшен). Патчи лежат в `kernel/patches/0003-qcom-smbx-backport-smb5-upstream.patch`
+и `kernel/patches/0004-qcom-smbx-smb5-usbin-fixes.patch`. Запись в разделы
+не выполнялась. После test1 устройство вернулось в OrangeFox R11.1_4 за
+~57 с, после test2 — за 24 с, после test5b — за 24 с, после test7
+`reboot` 05:09:10Z → recovery 05:09:33Z (в логе `recovery_after=21s`);
+после test3–test7 сверка дала 4/4 SHA256 (`artifacts/stage8/reboot-return-test1.log`,
+`reboot-return-test2.log`, `reboot-return-test5b.log`,
+`reboot-return-test7.log`, `recovery-after-test1.json` …
+`recovery-after-test7.json`). В test5 после снапшота пропал serial и
+устройство само оказалось в OrangeFox без команды `reboot` — аномалия,
+причина не установлена. Все данные ниже взяты из read-only логов в
+`artifacts/stage8/diagnostics-2026-12-23/` и
+`artifacts/stage8/diagnostics-test2|test3|test4|test5|test5b|test6|test7/`
+вне Git; для `pass` указан файл и строка лога.
 
 ## 1. Что сделано
 
@@ -148,7 +155,110 @@ R11.1_4 за ~57 с, после test2 — за 24 с, после test3 и test4 
   Возврат в OrangeFox: 4/4 SHA (`artifacts/stage8/recovery-after-test4.json`).
   Сессия шла через serial-консоль; SSH не использовался.
 
-### Возвраты test2–test4
+### test5: backport upstream SMB5 v4 (патч 0003)
+
+- В дерево ядра применён backport upstream SMB5 v4 (Robin Snyders / Casey
+  Connolly, август 2026) — новый патч
+  `kernel/patches/0003-qcom-smbx-backport-smb5-upstream.patch`: убраны
+  записи Type-C/VBUS из SMB5 init, исправлен порядок USBIN probe, ICL
+  500 мА, `ICL_STATUS` SMB5 `0x108`, без `*16`, шаги float/fast и
+  charge status. Ядро собрано в QEMU/HVF госте aarch64:
+  `artifacts/stage8/kernel/Image-smb5` SHA256
+  `d3d5ccaec109ff50f8d7dfbec9975f415bc204b763bea6b08ee8b0bfe7030aba`
+  (`artifacts/stage8/kernel/build-smb5*.log`, `RC=0`).
+- Образ `artifacts/stage8/test5/boot.img` SHA256
+  `3ba98abf6756ca059ad249966dc25a105d6f15e0df7a668191ab23411185d8bc`
+  (85753856 байт, ядро `d3d5ccae…`, DTB `915e0824…`, initramfs
+  `dfddd757…`); `fastboot boot` 00:31:49Z, `Sending`/`Booting OKAY`
+  (`artifacts/stage8/fastboot-test5.log`).
+- Зарядки нет: `pm8150b-charger` `ONLINE=0`, `STATUS=Discharging`,
+  `CURRENT_MAX=50000`, `CURRENT_NOW=0`, `VOLTAGE_NOW=0`
+  (`diagnostics-test5/07-power-trend.txt:15-20,66-71`); `qcom-battery`
+  `CURRENT_NOW` −197753 мкА, `CAPACITY=81`
+  (`diagnostics-test5/07-power-trend.txt:39-43,74-76`).
+- Regdump (`/sys/kernel/debug/regmap/0-02/registers`,
+  `diagnostics-test5/09-regdump-after.txt:6-35`): `110b=52`
+  (bit6 `USBIN_SUSPEND_STS=1`, bit4=1, bit0=0), `1108=01` (AICL 50 мА),
+  `1307=01`, `1308=04` (APSD CDP), `1310=10` (`PLUGIN_RT_STS=1`),
+  `1380=d4`, `1365=b5`, `1065=07`, `1370=0a`, `1661=01`, `1070=50`,
+  `1061=1e`.
+- Touch: `goodix_ts` на `input3`/`event3`
+  (`diagnostics-test5b/07-touch.txt:10,12-13,45-54`). Thermal: максимум
+  32.3 °C (`diagnostics-test5/11-thermal.txt`).
+- **Аномалия:** после снапшота пропал serial (~00:35:02Z), устройство само
+  оказалось в OrangeFox к 00:36:12Z; команда `reboot` не отправлялась.
+  Причина не установлена. Возврат сверен: 4/4 SHA256
+  (`artifacts/stage8/recovery-after-test5.json`).
+
+### test5b: повторные read-only измерения на test5
+
+- Тот же образ test5, загружен повторно 04:36:06Z
+  (`artifacts/stage8/fastboot-test5b.log`).
+- IIO `pmic@2` (`iio:device1`): `usbin_v=4675424` мкВ,
+  `usbin_i=137089→116457` мкА (`diagnostics-test5b/03-iio.txt:25-28`).
+  `tcpm-source-psy` `ONLINE=1`, `VOLTAGE_NOW=5000000`, `[C] PD PD_PPS`
+  (`diagnostics-test5b/04-typec.txt:13-20`); `port0` — `device`/`sink`/`normal`
+  (`:26-29`).
+- Регистры стабильны `t0=t1`: `1310=10`, `110b=52`, `1108=01`,
+  `1365=b5`, `1065=07`, `1380=d4` (`diagnostics-test5b/02-regs-core.txt:33,43,54,57`,
+  `10-regs-repeat.txt:33,43,54,57`).
+- Вручную отправлен `reboot` 04:40:41Z → OrangeFox через 24 с
+  (`artifacts/stage8/reboot-return-test5b.log`), 4/4 SHA256
+  (`recovery-after-test5b.json`).
+- Вывод: VBUS на USBIN есть (4.675 В, 116–137 мА), но USBIN находится в
+  suspended после AICL-коллапса на слабом источнике (Mac USB, CDP 500 мА).
+
+### test6: 0003 + первая версия 0004 (0x365)
+
+- Ядро `artifacts/stage8/kernel/Image-smb6` SHA256
+  `b100f154a621035b2621cd51f02a4ceb5ad935fdf48e432c2c96d7b6a5c58429`
+  (патчи `0003` + первая версия локального `0004`: только
+  `USBIN_LOAD_CFG 0x65→0x365`); образ `test6/boot.img` SHA256
+  `d8328c56a941f09ca61f3d82ec9cbac09691df2b55c4451a63cfc5b0141186ec`.
+- `1365=a5` — фикс `0x365` сработал (запись больше не уходит в `0x1065`);
+  но `1380=d4` — bit7 остался, потому что маска `0004` ещё не включала
+  `SUSPEND_ON_COLLAPSE_USBIN_BIT`
+  (`diagnostics-test6/02-regs-t0.txt:29,32`, `02-regs-t1.txt:29,32`).
+- Зарядки нет: charger `ONLINE=0`, `Discharging`; `qcom-battery`
+  `CURRENT_NOW` −187011→−262695 мкА, `CAPACITY=66`
+  (`diagnostics-test6/04-power-trend.txt:41,44,52-57`, t1). Touch —
+  `event3`; thermal — максимум 31.9 °C (`diagnostics-test6/09-thermal.txt`).
+- Возврат в OrangeFox ~25 с, 4/4 SHA256
+  (`artifacts/stage8/recovery-after-test6.json`).
+
+### test7: 0004 с явным сбросом bit7 (маска `SUSPEND_ON_COLLAPSE_USBIN_BIT`)
+
+- Ядро `artifacts/stage8/kernel/Image-smb7` SHA256
+  `7eb1ce985b5f9f865cc9f8e41c69c8a16df913c37a3160954f23afee77081cca`
+  (`0004`: `USBIN_LOAD_CFG 0x65→0x365` и
+  `SUSPEND_ON_COLLAPSE_USBIN_BIT` в mask, отсутствует в val — явный сброс
+  bit7); образ `test7/boot.img` SHA256
+  `b159d80fe34bb8bb2353e1612fddfbebf7910387224dd757cfb45c60528ddac7`,
+  `fastboot boot` 05:07:14Z (`artifacts/stage8/fastboot-test7.log`).
+- **Зарядка пошла:** `pm8150b-charger` t0 `ONLINE=1`,
+  `STATUS=Charging`, `CURRENT_MAX=50000`, `CURRENT_NOW=53845`,
+  `VOLTAGE_NOW=4570576`, `USB_TYPE=Unknown SDP DCP [CDP]`; t1 `ONLINE=1`,
+  `STATUS=Charging`, `CURRENT_MAX=150000`, `CURRENT_NOW=153435`,
+  `VOLTAGE_NOW=4387888` (`diagnostics-test7/04-power-trend.txt:52-57,83-88`).
+  `qcom-battery` t0 `STATUS=Not charging`, `CURRENT_NOW=-195800`,
+  `CAPACITY=65`; t1 `STATUS=Charging`, `CURRENT_NOW=-66894`,
+  `CAPACITY=65` (`:35,41,44,59-61`, t1).
+- Регистры: `110b=95` (bit4=1, bit0=1, bit6=0), `1380=54` (bit7=0),
+  `1108` `01→03`, `1107` `01→03`, `1370=1e`, `1310=10`, `1365=a5`,
+  `1065=07`, `1340=00`, `1042=01`
+  (`diagnostics-test7/02-regs-t0.txt:12,14,29,31,32`, `02-regs-t1.txt:12,14,29,31,32`).
+- IIO: `usbin_v` 4572656→4383728 мкВ, `usbin_i` 10769→30817 мкА
+  (`diagnostics-test7/03-iio.txt:13,15,38,40`). Touch — `event3`
+  (`diagnostics-test7/08-touch.txt:10,12-13,47-56`); thermal — максимум
+  32.6 °C (`diagnostics-test7/09-thermal.txt:29`).
+- Возврат: `reboot` 05:09:10Z → recovery 05:09:33Z (23 с; в логе
+  `recovery_after=21s`), 4/4 SHA256
+  (`artifacts/stage8/reboot-return-test7.log`,
+  `recovery-after-test7.json`).
+- `CAPACITY=65` **не выросла** за 30 с наблюдения — требуется более
+  длительное подтверждение роста ёмкости.
+
+### Возвраты test2–test7
 
 - test2: `reboot` 2026-12-22T23:24:46Z → recovery через 24 с
   (`artifacts/stage8/reboot-return-test2.log`), 4/4 SHA
@@ -157,11 +267,19 @@ R11.1_4 за ~57 с, после test2 — за 24 с, после test3 и test4 
   `recovery-after-test3.json`).
 - test4: 4/4 SHA (`recovery-after-test4.json`); отдельного лога
   времени возврата нет.
+- test5: 4/4 SHA (`recovery-after-test5.json`); устройство само перешло
+  в OrangeFox без команды `reboot` (аномалия, см. выше).
+- test5b: `reboot` 04:40:41Z → recovery через 24 с
+  (`reboot-return-test5b.log`), 4/4 SHA (`recovery-after-test5b.json`).
+- test6: ~25 с, 4/4 SHA (`recovery-after-test6.json`).
+- test7: `reboot` 05:09:10Z → recovery 05:09:33Z (`recovery_after=21s`),
+  4/4 SHA (`reboot-return-test7.log`, `recovery-after-test7.json`).
 - Записей в разделы, wipe, flash/erase и выбора System не было.
 
 Этап 8 не закрыт: нет трёх холодных стартов, 30-минутного smoke-теста,
-физического касания, подтверждённой зарядки и полного экрана; возвраты
-в OrangeFox со сверкой SHA256 после test1–test4 выполнены.
+физического касания, длительного подтверждения роста ёмкости батареи и
+полного экрана; возвраты в OrangeFox со сверкой SHA256 после test1–test7
+выполнены.
 
 ## 2. Какие исходники изучены
 
@@ -208,6 +326,19 @@ R11.1_4 за ~57 с, после test2 — за 24 с, после test3 и test4 
 - Исходники `drivers/power/supply/qcom_smbx.c` и
   `include/dt-bindings/usb/pd.h` из дерева S23 — для разбора ONLINE и
   сборки test4 DTB.
+- Upstream-серия SMB5 v2–v4 (Robin Snyders / Casey Connolly, август 2026):
+  [v4 1/2](https://lkml.iu.edu/2608.2/07900.html),
+  [v4 2/2](https://lkml.iu.edu/2608.2/07902.html); v3 — 2026-08-13,
+  v2 — 2026-08-12. Проверено 2026-12-23: в mainline `linux` master SMB5
+  ещё нет. Взяты правки: убраны записи Type-C/VBUS из SMB5 init,
+  правильный порядок USBIN probe, ICL 500 мА, `ICL_STATUS` SMB5 `0x108`,
+  без `*16`, шаги float/fast, charge status. Применены локально как
+  `kernel/patches/0003-qcom-smbx-backport-smb5-upstream.patch`.
+- Локальный патч `kernel/patches/0004-qcom-smbx-smb5-usbin-fixes.patch`
+  поверх `0003`: `USBIN_LOAD_CFG 0x65→0x365` (запись шла в `0x1065`) и
+  явный сброс `SUSPEND_ON_COLLAPSE_USBIN_BIT` (bit7) в маске AICL-опций
+  SMB5. Обоснован регистрами test5/test6, в upstream не входит; патчи
+  применяются последовательно, применение проверено `cmp`.
 - Методика испытаний — [test-methods.md](../test-methods.md) (§5 для
   зарядки); критерии и статусы — [ROADMAP.md](../../ROADMAP.md) и
   [hardware-support.md](../hardware-support.md); предыдущие результаты —
@@ -229,19 +360,29 @@ R11.1_4 за ~57 с, после test2 — за 24 с, после test3 и test4 
   `kernel/patches/0002-arm64-dts-qcom-add-raphael-p0-dtb.patch`,
   `scripts/stage8/build_p0.py`, `tests/shim_host_p0.c`, а также
   `docs/test-methods.md` (коммиты `7aaa292`, `08bf093`).
+- Добавлены новые патчи ядра (untracked, содержимое не менялось):
+  `kernel/patches/0003-qcom-smbx-backport-smb5-upstream.patch` (backport
+  upstream SMB5 v4) и `kernel/patches/0004-qcom-smbx-smb5-usbin-fixes.patch`
+  (локальные фиксы `0x365` и сброс bit7); применяются последовательно,
+  проверено `cmp`.
 - Артефакты в `artifacts/stage8/` вне Git:
   - DTB: `raphael-p0.dtb` (`915e0824…`), `raphael-p0.dtb.prev`
     (test1, `995de64d…`), `raphael-p0.dtb.prev2` (test2/test3,
     `c257997d…`);
-  - образы и манифесты: `test1/`, `test2/`, `test3/`, `test4/`
+  - ядра SMB5: `kernel/Image-smb5` (`d3d5ccae…`), `Image-smb6`
+    (`b100f154…`), `Image-smb7` (`7eb1ce98…`), логи сборки в QEMU/HVF
+    госте `kernel/build-smb5.log`, `build-smb5-2.log`, `build-smb7.log`;
+  - образы и манифесты: `test1/` … `test7/`
     (`boot.img` и `manifest.json`; `hardware_boot_tested=false`);
   - initramfs: `initramfs-slim3-cfg.cpio.zst` (`dfddd757…`);
   - firmware: `firmware/goodix_gt9886_cfg_f11.bin` (`fb5747…`),
     `firmware/base-0.dtb` (`2a1ec87b…`);
   - инструмент: `tools/extract_stock_cfg.py`;
-  - логи: `diagnostics-test2/`, `diagnostics-test3/`,
-    `diagnostics-test4/`, `fastboot-test1..4.log`,
-    `reboot-return-test1..2.log`, `recovery-after-test1..4.json`,
+  - логи: `diagnostics-test2/` … `diagnostics-test7/`, включая
+    `diagnostics-test5b/`, `fastboot-test1..7.log` (включая
+    `fastboot-test5b.log`), `reboot-return-test1..2.log`,
+    `reboot-return-test5b.log`, `reboot-return-test7.log`,
+    `recovery-after-test1..7.json` (включая `recovery-after-test5b.json`),
     `recovery-after-test2..3.log`.
 
 ## 4. Какие команды выполнены
@@ -293,8 +434,27 @@ python3 scripts/stage8/build_p0.py \
   --initramfs artifacts/stage8/initramfs-slim3-cfg.cpio.zst \
   --out artifacts/stage8/test3
 
-# загрузка test2/test3/test4 (RAM), логи artifacts/stage8/fastboot-testN.log
+# загрузка test2…test7 (RAM), логи artifacts/stage8/fastboot-testN.log
 fastboot boot artifacts/stage8/testN/boot.img
+
+# сборка ядра в QEMU/HVF госте aarch64 (логи artifacts/stage8/kernel/build-smb5*.log,
+# build-smb7.log; make в /home/builder/raphael/kbuild/full, RC=0)
+# → arch/arm64/boot/Image, затем сборка образа:
+python3 scripts/stage8/build_p0.py \
+  --soc-dtb artifacts/stage8/firmware/base-0.dtb \
+  --dtb artifacts/stage8/raphael-p0.dtb \
+  --initramfs artifacts/stage8/initramfs-slim3-cfg.cpio.zst \
+  --kernel artifacts/stage8/kernel/Image-smb7 \
+  --out artifacts/stage8/test7
+
+# regmap и IIO pmic@2 (test5/test5b/test6/test7, read-only):
+cat /sys/kernel/debug/regmap/0-02/registers | \
+  grep -iE '^(110b|1108|1107|1310|1340|1365|1370|1380|1042|1065):'
+for dev in /sys/bus/iio/devices/iio:device*; do
+  n=$(cat "$dev/name" 2>/dev/null)
+  case "$n" in *pmic@2*) cat "$dev"/in_voltage_usbin_*_input ;;
+  esac
+done
 
 # возврат через serial-консоль и сверка
 reboot
@@ -305,27 +465,31 @@ scripts/device-info.sh adb --verify-backup "$BACKUP"
 ## 5. Какие тесты пройдены и их результат
 
 Результаты — по логам в `artifacts/stage8/diagnostics-2026-12-23/`,
-`artifacts/stage8/diagnostics-test2|test3|test4/` и
-`artifacts/stage8/` (вне Git).
+`artifacts/stage8/diagnostics-test2|test3|test4|test5|test5b|test6|test7/`
+и `artifacts/stage8/` (вне Git).
 
 | Проверка | Результат | Основание |
 |---|---|---|
 | Загрузка | `pass` (RAM) | `fastboot-test1.log:2-3`; `01-uname.txt:5` — `6.16.9-alt-raphael #1 SMP ... aarch64`; `02-cmdline-uptime.txt:9` — `Xiaomi Mi 9T Pro`; `12-journal.txt:846,851` — `multi-user.target`, `Startup finished ... 8.074s`; `03-systemd.txt:5,9` — `degraded` только из-за `systemd-vconsole-setup` |
 | Внутренняя память | `pass` (только чтение) | `05-block.txt:6,38-50` — `sda 53.5G`, `sdb`–`sde`; `11-dmesg.txt:585` — `[sda] Attached SCSI disk`; `14-ufs-read.txt:9-15` — 64 МиБ ×2, `dd rc=0`, 432 и 594 МБ/с. Запись не проверялась; тип контроллера требует уточнения (см. проблемы) |
 | Экран | `partial` | `08-display.txt:11-22` — `card0-DSI-1` connected/enabled, `fb0` `msmdrmfb` 1080×2340, backlight `ae94000.dsi.0`; `11-dmesg.txt:536,542,583`; `16-backlight.txt:5-9` — 1024/2047, `raw`; консоль видна владельцу. Не проверены полный визуальный контроль и яркость; в `11-dmesg.txt:579-580` ошибки `framebuffer is not in virtual address space` |
-| Touchscreen | `partial` | test1: `09-input.txt:5-30` — только `pm8941_pwrkey`, `pm8941_resin`, `gpio_keys`; `11-dmesg.txt:489` — `goodix_i2c 0-005d: Unable to get pinctrl`; `11-dmesg.txt:595,703` — `goodix_gt9886_cfg_f11.bin ... error -2`. test3/test4: cfg прочитан, `goodix_ts` на `input3`/`event3` (`diagnostics-test3/04-dmesg.txt:614`, `07-input.txt:37-46`, `serial-extra.txt:6`, `serial-extra2.txt:5-7`; `diagnostics-test4/09-touch.txt:42-51`), warning `pinctrl` остался. Физическое касание/события не снимались |
+| Touchscreen | `partial` | test1: `09-input.txt:5-30` — только `pm8941_pwrkey`, `pm8941_resin`, `gpio_keys`; `11-dmesg.txt:489` — `goodix_i2c 0-005d: Unable to get pinctrl`; `11-dmesg.txt:595,703` — `goodix_gt9886_cfg_f11.bin ... error -2`. test3–test7: cfg прочитан, `goodix_ts` на `input3`/`event3` (`diagnostics-test3/04-dmesg.txt:614`, `07-input.txt:37-46`, `serial-extra.txt:6`, `serial-extra2.txt:5-7`; `diagnostics-test4/09-touch.txt:42-51`; `diagnostics-test5b/07-touch.txt:10,45-54`; `diagnostics-test7/08-touch.txt:10,47-56`), warning `pinctrl` остался. Физическое касание/события не снимались — `partial` |
 | USB | `pass` | `04-network.txt:7` — `usb0 UP 169.254.42.1/24`; `11-dmesg.txt:611-613` — gadget bound `a600000.usb`, `usb0`, `/dev/ttyGS0`; в test4 gadget также жив (`diagnostics-test4/04-dmesg.txt:606-607`, `11-misc.txt:112`); `11-dmesg.txt:707` — однократное `dwc3 ... request ... was not queued to ep1in` (аномалия) |
-| SSH | `pass` | `03-systemd.txt:15` — `sshd` active; `12-journal.txt:852-853` — `0.0.0.0:22` и `[::]:22`; `12-journal.txt:881` — `Accepted publickey`. В test2–test4 сессия шла через serial-консоль, SSH не использовался |
-| Зарядка | `partial` (не идёт) | test1: `06-power.txt:14,23,24`; `15-charging-trend.txt:18,23,24,44,49,50` — `STATUS=Charging`, `CAPACITY=92`, `CURRENT_NOW` −190429→−171386 мкА; `11-dmesg.txt:432,513-514` — `Failed to get charger supply: -19`, `Failed to get battery info`. test2: оба PSY, ошибок probe нет, но `ONLINE=0`, `STATUS=Discharging`, `CURRENT_NOW` −178710→−176757 мкА, `CAPACITY=86` (`diagnostics-test2/06-power-trend.txt:15-22,33-44,66-73,84-95`). test3: `ONLINE=0`, −181152→−175781 мкА, `CAPACITY=85` (`diagnostics-test3/09-power.txt:11-18,29-40,56-63,74-85`). test4: typec `ONLINE=1`, 5 В, `[C] PD PD_PPS`, но `pm8150b-charger` `ONLINE=0`, −173339→−178222 мкА, `CAPACITY=82` (`diagnostics-test4/07-power.txt:12-21,54-63`, `07-power-trend.txt:3-21,24-42`). По `docs/test-methods.md` §5 положительного тока нет |
-| Thermal control | `partial` | `07-thermal.txt` — 28 зон, максимум ~33.8 °C (`cluster0`), trip points hot/passive/critical присутствуют; test3/test4 — максимум 31.9 °C (`diagnostics-test3/11-thermal.txt`, `diagnostics-test4/10-thermal.txt`); нагрузочного теста и митигации не было |
+| SSH | `pass` | `03-systemd.txt:15` — `sshd` active; `12-journal.txt:852-853` — `0.0.0.0:22` и `[::]:22`; `12-journal.txt:881` — `Accepted publickey`. В test2–test7 сессия шла через serial-консоль, SSH не использовался |
+| Зарядка | `partial` (test7: зарядка пошла, рост capacity не подтверждён) | test1: `06-power.txt:14,23,24`; `15-charging-trend.txt:18,23,24,44,49,50` — `STATUS=Charging`, `CAPACITY=92`, `CURRENT_NOW` −190429→−171386 мкА; `11-dmesg.txt:432,513-514` — `Failed to get charger supply: -19`, `Failed to get battery info`. test2: оба PSY, ошибок probe нет, но `ONLINE=0`, `Discharging`, −178710→−176757 мкА, `CAPACITY=86` (`diagnostics-test2/06-power-trend.txt:15-22,33-44,66-73,84-95`). test3: `ONLINE=0`, −181152→−175781 мкА, `CAPACITY=85`. test4: typec `ONLINE=1`, 5 В, `[C] PD PD_PPS`, но `ONLINE=0`, −173339→−178222 мкА (`diagnostics-test4/07-power.txt:12-21,54-63`). test5 (0003): `ONLINE=0`, regs `110b=52`, `1108=01`, `1380=d4` (`diagnostics-test5/09-regdump-after.txt:12-13,27`). test5b: VBUS на USBIN 4.675 В, 116–137 мА, но USBIN suspended (`diagnostics-test5b/03-iio.txt:25-28`, regs стабильны). test6 (0003+0004 v1): `1365=a5`, `1380=d4`, `ONLINE=0`, −187→−263 мА, `CAPACITY=66`. test7 (`0004` + bit7): `pm8150b-charger` `ONLINE=1`, `STATUS=Charging`, `CURRENT_NOW=153435`, `USB_TYPE=[CDP]`; `qcom-battery` `CURRENT_NOW` −195800→−66894, `STATUS=Charging`, `CAPACITY=65` не выросла за 30 с (`diagnostics-test7/04-power-trend.txt`). По `docs/test-methods.md` §5 положительный ток есть на charger psy, но подтверждение роста capacity/длительный тест ещё нужны |
+| Thermal control | `partial` | `07-thermal.txt` — 28 зон, максимум ~33.8 °C (`cluster0`), trip points hot/passive/critical присутствуют; test3/test4 — 31.9 °C; test5 — 32.3 °C (`diagnostics-test5/11-thermal.txt`); test6 — 31.9 °C; test7 — 32.6 °C (`diagnostics-test7/09-thermal.txt`); нагрузочного теста и митигации не было |
 | test2: DTS `monitored-battery` | probe исправлен, зарядка не идёт | `diagnostics-test2/06-power-trend.txt:7-8` — оба PSY; `04-dmesg.txt:512` — `Generation SMB5`, ошибок `Failed to get battery info`/`charger supply` нет; `06-power-trend.txt:19,35,41,44` — `ONLINE=0`, `Discharging`, −178.7→−176.8 мА, `CAPACITY=86`; touch fail как прежде (`04-dmesg.txt:488,593,697`) |
 | test3: DTB + cfg Goodix | touch `partial` | `diagnostics-test3/04-dmesg.txt:614` — `input: goodix_ts ... input3`; `07-input.txt:37-46` — `EV=b`, `ABS`; `serial-extra.txt:6,8,12` — IRQ `msmgpio 122 Edge`, `gt9889`, SHA cfg; `serial-extra2.txt:5-7` — `panel_vendor=1`, `panel_color=2`, `panel_display=8`; физическое касание не проверялось |
 | test4: DTS Type-C/VBUS | typec видит 5 В, зарядка не идёт | `diagnostics-test4/07-power.txt:56,59,63` — `tcpm-source-psy` `ONLINE=1`, 5000000, `[C] PD PD_PPS`; `08-typec-sysfs.txt:5-7` — sink/device/normal; `07-power.txt:16,32,38` — charger `ONLINE=0`, battery −180663 мкА; `06-typec-dmesg.txt:27-32` — `invalid property: 67`, `tx_sig` ×2 |
-| Возврат в OrangeFox | `pass` (test1–test4) | test1: `reboot-return-test1.log` (~57 с, `fastboot_count=0`), `recovery-after-test1.json`; test2: `reboot-return-test2.log` (24 с), `recovery-after-test2.json`; test3: `recovery-after-test3.json`, `recovery-after-test3.log`; test4: `recovery-after-test4.json`; во всех — `sha256_verified` 4 раздела, разметка и DT совпали, `slot_or_super_nodes=absent` |
+| test5: backport SMB5 v4 (0003) | зарядка не идёт, USBIN suspended | `diagnostics-test5/07-power-trend.txt:15-20,66-71` — `ONLINE=0`, `CURRENT_NOW=0`; `09-regdump-after.txt:12-13,24-27` — `110b=52` (bit6 `USBIN_SUSPEND_STS=1`), `1108=01` (AICL 50 мА), `1365=b5`, `1380=d4`, `1065=07`; аномалия: serial пропал ~00:35:02Z, устройство само в OrangeFox к 00:36:12Z, `reboot` не отправлялся |
+| test5b: IIO/power/regs повтор | VBUS 4.675 В/116–137 мА, USBIN suspended; возврат 24 с | `diagnostics-test5b/03-iio.txt:25-28` — `usbin_v=4675424`, `usbin_i=137089→116457`; `04-typec.txt:13-17` — `ONLINE=1`, 5000000; `02-regs-core.txt:33,43,54,57` = `10-regs-repeat.txt` — `110b=52`, `1108=01`, `1365=b5`, `1380=d4`; `reboot-return-test5b.log` — 24 с |
+| test6: 0003+0004 v1 (0x365) | `0x365` исправлен, bit7 остался, зарядки нет | `diagnostics-test6/02-regs-t0.txt:29,32` — `1365=a5`, `1380=d4`; `04-power-trend.txt:41,44,52-57` — `ONLINE=0`, −187011 мкА, `CAPACITY=66` (t0); возврат ~25 с, `recovery-after-test6.json` |
+| test7: 0004 с bit7 в mask | зарядка пошла, capacity не выросла | `diagnostics-test7/04-power-trend.txt:52-57,83-88` — charger `ONLINE=1`, `Charging`, `CURRENT_NOW` 53845→153435, `USB_TYPE=[CDP]`; battery `Not charging`/`Charging`, −195800→−66894, `CAPACITY=65`; `02-regs-t0.txt:14,32` — `110b=95`, `1380=54`; возврат 23 с, `reboot-return-test7.log` |
+| Возврат в OrangeFox | `pass` (test1–test7) | test1: `reboot-return-test1.log` (~57 с, `fastboot_count=0`), `recovery-after-test1.json`; test2: `reboot-return-test2.log` (24 с), `recovery-after-test2.json`; test3: `recovery-after-test3.json`, `recovery-after-test3.log`; test4: `recovery-after-test4.json`; test5: `recovery-after-test5.json` (самопроизвольный возврат, см. аномалию); test5b: 24 с (`reboot-return-test5b.log`), `recovery-after-test5b.json`; test6: ~25 с, `recovery-after-test6.json`; test7: 23 с (`recovery_after=21s`), `reboot-return-test7.log`, `recovery-after-test7.json`; во всех — `sha256_verified` 4 раздела, разметка и DT совпали, `slot_or_super_nodes=absent` |
 
 ## 6. Какие проблемы обнаружены
 
-### Touchscreen: root cause и результат test3/test4
+### Touchscreen: root cause и результат test3–test7
 
 1. **Ошибка pinctrl не останавливает probe.** `goodix_ts_core.c:1060-1063`
    печатает `Unable to get pinctrl` и возвращает ошибку, но вызывающий
@@ -359,13 +523,13 @@ scripts/device-info.sh adb --verify-backup "$BACKUP"
    `interrupt-parent = <&tlmm>` (`517`), `interrupts = <122 0x2800>`
    (`518`), `goodix,reset-gpio = <&tlmm 54 0x0>` (`523`),
    `goodix,irq-gpio = <&tlmm 122 0x2800>` (`524`).
-5. **Статус после test3/test4:** cfg взят из стокового boot.img (см.
+5. **Статус после test3–test7:** cfg взят из стокового boot.img (см.
    раздел 7), драйвер инициализирован, `input3`/`event3` созданы, IRQ
    зарегистрирован. Warning `Unable to get pinctrl` остался и не
    блокирует. Физическое касание и снятие событий с `event3` не
    проводились, поэтому статус — `partial`, не `pass`.
 
-### Зарядка: что исправлено и что осталось
+### Зарядка: root cause установлен, test7 заряжается
 
 1. **test1:** `qcom-fg ... Failed to get charger supply: -19`,
    `qcom-smbx-charger ... -ENODEV: Failed to get battery info`,
@@ -375,31 +539,38 @@ scripts/device-info.sh adb --verify-backup "$BACKUP"
    probe исчезли, но `pm8150b-charger` `ONLINE=0`,
    `STATUS=Discharging`, `CURRENT_NOW=0`; `qcom-battery`
    `STATUS=Discharging`, ток отрицательный, `CAPACITY` не растёт.
-   `Generation SMB5` осталась.
 3. **test3:** без изменений по зарядке: `ONLINE=0`, `Discharging`,
    ток −181→−176 мА, `CAPACITY=85`.
 4. **test4:** Type-C/tcpm видит подключение: `tcpm-source-psy` `ONLINE=1`,
-   `5000000` мкВ, `[C] PD PD_PPS`, `port0` — `sink`/`device`/`normal`;
+   `5000000` мкВ, `[C] PD PD_PPS`, `port0` — `sink`/`device`/`normal`,
    USB gadget работает. Но `pm8150b-charger` по-прежнему `ONLINE=0`,
-   `STATUS=Discharging`, `VOLTAGE_NOW=0`, `CURRENT_MAX=0`,
-   `CURRENT_NOW=0`; `qcom-battery` −173→−178 мА, `CAPACITY=82`.
-   В dmesg `invalid property: 67` у `qcom-smbx-charger` и `qcom-fg`,
-   `qcom,pmic-typec ... isr: tx_sig` ×2.
-5. **Root cause (гипотеза, на железе не подтверждена).**
-   `smb_get_prop_usb_online` читает `POWER_PATH_STATUS` (`0x110B`)
-   биты 4 и 0 (`qcom_smbx.c:272-286`; `POWER_PATH_STATUS(smb) =
-   SMB_REG_OFFSET(smb) + 0x0B`, `SMB_REG_OFFSET = 0x100` для SMB5,
-   `P_PATH_USE_USBIN_BIT = BIT(4)`,
-   `P_PATH_VALID_INPUT_POWER_SOURCE_STS_BIT = BIT(0)`) — это hardware
-   bit; `usb_psy`/extcon не используются. По анализу исходников
-   `qcom_smbx.c` в дереве — ранняя v1 SMB5 (июнь 2025); upstream v2–v4
-   (август 2026) исправляют: SMB5 init не должен трогать Type-C/VBUS
-   регистры (`0x1544`/`1546`/`154a`/`154c`/`1550`), `ICL_STATUS`
-   `0x108` против `0x107`, лишнее `*16` у `VOLTAGE_NOW`, кодировки
-   charge status, порядок enable. Требуется патч/пересборка ядра и
-   проверка на устройстве.
-6. **Критерий `docs/test-methods.md` §5** (положительный ток) не
-   выполнен; статус зарядки — `partial`, не `pass`.
+   `STATUS=Discharging`; `qcom-battery` −173→−178 мА, `CAPACITY=82`;
+   в dmesg `invalid property: 67` и `typec isr: tx_sig` ×2.
+5. **test5 / test5b (0003, backport SMB5 v4):** Type-C/VBUS записи из
+   SMB5 init убраны, но зарядки нет: `ONLINE=0`, `110b=52`
+   (`USBIN_SUSPEND_STS=1`, bit4=1, bit0=0), `1108=01` (AICL 50 мА),
+   `1380=d4`. IIO показывает VBUS на USBIN 4.675 В и 116–137 мА, однако
+   USBIN suspended после AICL-коллапса на слабом источнике (Mac USB,
+   CDP 500 мА).
+6. **test6 (0003 + 0004 v1):** `1365` стал `a5` — фикс
+   `USBIN_LOAD_CFG 0x65→0x365` сработал (раньше запись уходила в
+   `0x1065`); `1380` остался `d4`, потому что маска ещё не включала
+   `SUSPEND_ON_COLLAPSE_USBIN_BIT` (bit7).
+7. **test7 (0004 с bit7 в mask):** `1380=54` (bit7=0), `110b=95`
+   (bit4=1, bit0=1, bit6=0), `1108` 01→03; `pm8150b-charger`
+   `ONLINE=1`, `Charging`, ток 53845→153435 мкА, `usb_type=CDP`;
+   `qcom-battery` `Not charging`→`Charging`, −195800→−66894 мкА.
+8. **Цепочка root cause:** (а) выключенный Type-C/VBUS (test4: TCPM 5 В,
+   но `ONLINE=0`); (б) `0003` убрал конфликт Type-C регистров; (в)
+   AICL-коллапс и USBIN-залипание из-за `SUSPEND_ON_COLLAPSE` (по
+   умолчанию `d4`) лечатся `0004` (явный сброс bit7 в маске AICL-опций).
+   Попутно исправлена запись `USBIN_LOAD_CFG` (`0x65→0x365`).
+9. **Остаток:** `qcom-battery` (`FG`) `CURRENT_NOW` всё ещё отрицательный
+   (−66894 мкА на t1 test7), `CAPACITY=65` не выросла за 30 с — требуется
+   разбор и длительное подтверждение роста ёмкости/длительный тест. По
+   `docs/test-methods.md` §5 положительный ток есть на charger psy
+   (153435 мкА), но статус зарядки остаётся `partial` до подтверждения
+   роста capacity.
 
 ### Остальные проблемы и аномалии
 
@@ -431,13 +602,20 @@ scripts/device-info.sh adb --verify-backup "$BACKUP"
 - **Возврат test3:** `recovery-after-test3.log` содержит `test3_rc=1`
   из-за отсутствия `initramfs.cpio.zst` в каталоге `test3`; сверка
   `backup_rc=0`, все 4 SHA256 совпали.
+- **Аномалия test5:** после снапшота serial пропал (~00:35:02Z),
+  устройство само оказалось в OrangeFox к 00:36:12Z; команда `reboot` не
+  отправлялась. Причина не установлена; сверка 4/4 SHA256 выполнена.
+- **FG `CURRENT_NOW`:** на test7 после начала зарядки
+  `pm8150b-charger` показывает положительный ток (153435 мкА), а
+  `qcom-battery` — отрицательный (−66894 мкА), `CAPACITY=65` не выросла
+  за 30 с; требуется разбор и длительный тест.
 
 ## 7. Какие решения приняты
 
 - Диагностика считается промежуточной: этап 8 остаётся в работе до
   выполнения всех критериев выхода. Новых ADR не требуется.
 - Запись в разделы не выполнялась; все проверки — read-only. Возвраты в
-  OrangeFox после test1–test4 выполнены и сверены по четырём SHA256; для
+  OrangeFox после test1–test7 выполнены и сверены по четырём SHA256; для
   следующих циклов сверка обязательна ([recovery.md](../recovery.md)).
 - Для touchscreen выбран безопасный путь без включения прошивки:
   `goodix_gt9886_cfg_f11.bin` извлечён детерминированным инструментом
@@ -451,8 +629,14 @@ scripts/device-info.sh adb --verify-backup "$BACKUP"
   `boot.img`; SHA `2a1ec87b…` совпадает с используемым в сборке.
 - Приняты DTS-фиксы: `monitored-battery`/`power-supplies` (probe
   зарядки) и Type-C/VBUS с `connector` sink/device; `usb_1_dwc3` не
-  менялся. Зарядка не подтверждена: следующий шаг — проверка гипотезы
-  v1/v2–v4 `qcom_smbx.c` и пересборка ядра.
+  менялся.
+- Для зарядки принят backport upstream SMB5 v4 как
+  `kernel/patches/0003-qcom-smbx-backport-smb5-upstream.patch`; локальный
+  `kernel/patches/0004-qcom-smbx-smb5-usbin-fixes.patch` обоснован
+  регистрами (`USBIN_LOAD_CFG` писал в `0x1065`; `SUSPEND_ON_COLLAPSE`
+  оставлял `1380=d4`) и в upstream не входит. Патчи применяются
+  последовательно, применение проверено `cmp`. На test7 зарядка пошла;
+  статус остаётся `partial` до длительного подтверждения роста capacity.
 - `artifacts/stage8/testN/manifest.json` оставлены с
   `hardware_boot_tested=false`; изменение манифестов — отдельное решение
   координатора.
@@ -460,26 +644,25 @@ scripts/device-info.sh adb --verify-backup "$BACKUP"
 ## 8. Что требуется от пользователя
 
 - Для каждого следующего цикла: возврат в OrangeFox и сверка SHA256
-  `boot`, `dtbo`, `vbmeta`, `recovery` (после test1–test4 уже
+  `boot`, `dtbo`, `vbmeta`, `recovery` (после test1–test7 уже
   выполнены, см. разделы 1 и 5; процедура — [recovery.md](../recovery.md)).
 - Подтвердить физическое касание и снятие событий с `/dev/input/event3`
-  (например, `evtest`) на test3/test4; без этого touchscreen остаётся
+  (например, `evtest`) на test3–test7; без этого touchscreen остаётся
   `partial`.
 - Согласовать дальнейшие аппаратные пробы: три холодных старта кнопками
   (сейчас только RAM-загрузки через fastboot), проверку экрана/яркости,
-  зарядку по штатному пути, 30-минутный smoke-тест и возврат со сверкой
+  длительное подтверждение зарядки (рост `CAPACITY`, разбор
+  отрицательного тока FG), 30-минутный smoke-тест и возврат со сверкой
   SHA256 после каждого цикла.
-- Согласовать следующий шаг по зарядке: патч `qcom_smbx.c` по
-  upstream v2–v4 и пересборку ядра/образа, либо иной способ проверить
-  `POWER_PATH_STATUS`/`ONLINE`. Запись в разделы по-прежнему не
-  требуется.
+- Проверить/объяснить аномалию test5 (самопроизвольный переход в
+  OrangeFox без `reboot`). Запись в разделы по-прежнему не требуется.
 
 ## 9. Следующий этап и его критерий выхода
 
 Следующий шаг — продолжение этапа 8 (переход к этапу 9 преждевременен):
-проверить гипотезу по `qcom_smbx.c` (v1 против upstream v2–v4),
-пересобрать ядро/образ и повторить цикл зарядки; затем физическое
-касание, три холодных старта и 30-минутный smoke-тест. Критерий выхода
+длительное подтверждение зарядки (рост `CAPACITY`, разбор отрицательного
+тока `qcom-battery`) на образе с `0003`+`0004`, физическое касание с
+`evtest`, три холодных старта и 30-минутный smoke-тест. Критерий выхода
 этапа 8 по [ROADMAP.md](../../ROADMAP.md): 3/3 холодных старта доходят
 до SSH; все P0 имеют `pass` с логами; в smoke-тесте не менее 30 минут
 под нагрузкой по методике нет достижения critical thermal trip,
