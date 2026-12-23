@@ -16,7 +16,7 @@ MAC-адреса, SSID и серийники из логов в отчёт не 
 ### P1: дерево, ядро, firmware, userspace
 
 - **DTS `kernel/raphael-p1.dts`** (новый, оверлей поверх
-  `sm8150-xiaomi-raphael.dts`, не закоммичен). База — `p0` этапа 8/9;
+  `sm8150-xiaomi-raphael.dts`, добавлен в коммите `15eca90b`). База — `p0` этапа 8/9;
   включены: `remoteproc_adsp`, `wifi` (+ `vdd-3.3-ch1-supply =
   <&vreg_l10c_3p3>`, `qcom,calibration-variant = "Xiaomi_raphael"`),
   `uart13`/`bluetooth` (+ локально-администрируемый placeholder
@@ -34,7 +34,7 @@ MAC-адреса, SSID и серийники из логов в отчёт не 
   прогонами p1 новых классов предупреждений нет (`dtb-warn1/2.log`
   совпадают, `dtb-diff.txt` — только phandle и добавленные свойства).
 - **Патч `kernel/patches/0008-bluetooth-btqca-fix-wcn3998-rom-version.patch`**
-  (новый, не закоммичен): бэкпорт upstream-фикса
+  (новый, добавлен в коммите `15eca90b`): бэкпорт upstream-фикса
   `99b2c531e0e797119ae1b9195a8764ee98b00e65` (в mainline на
   2026-12-23 нет). Для WCN3998 `rom_ver = ((soc_ver & 0x0000f000) >>
   7) | (soc_ver & 0xf)`, иначе драйвер просил `qca/crbtfw01.tlv`
@@ -242,7 +242,7 @@ MAC-адреса, SSID и серийники из логов в отчёт не 
 - Изменено: `docs/hardware-support.md`, `docs/kernel.md`,
   `docs/sources.md`, `docs/boot-image.md`, `docs/rootfs.md`,
   `CHANGELOG.md`, `ROADMAP.md`.
-- Новые файлы кода/патчей (не закоммичены, по задаче этапа):
+- Новые файлы кода/патчей (добавлены в коммите `15eca90b`):
   `kernel/raphael-p1.dts`,
   `kernel/patches/0008-bluetooth-btqca-fix-wcn3998-rom-version.patch`.
 - Артефакты (вне Git): `artifacts/stage10/` (`boot.img`, `manifest.json`,
