@@ -4,7 +4,7 @@
 изменений — [docs/plan-review.md](docs/plan-review.md); исходный текст —
 [docs/archive/ROADMAP-v1.md](docs/archive/ROADMAP-v1.md).
 
-Статус на 2026-12-23. Этапы 0, 2, 4, 6, 7 и 8 закрыты. Этапы 1 и 5
+Статус на 2026-12-23. Этапы 0, 2, 4, 6, 7, 8 и 9 закрыты. Этапы 1 и 5
 остаются `partial` по ADR-0002. На этапе 3 проверены загрузка контрольного
 Linux в ОЗУ и возврат в OrangeFox, выбран путь A.
 [Подробности](docs/reports/stage-3.md).
@@ -21,7 +21,8 @@ RAM-образа: systemd дошёл до multi-user, доступны USB-ко�
 [отчёт этапа 7](docs/reports/stage-7.md).
 
 **Этап 8 закрыт 2026-12-23 по критериям выхода** (фиксация статуса —
-после подтверждения пользователем). Следующий этап — **9 (UI)**.
+после подтверждения пользователем). Следующий тогда был этап 9 (UI),
+см. ниже.
 Кратко: на образе `layout_variant=p0` выполнены циклы test1–test12
 (RAM-загрузки через `fastboot boot`, запись в разделы не выполнялась):
 test2 — DTS probe зарядки, test3 — cfg Goodix из стокового `boot.img`,
@@ -45,6 +46,32 @@ smoke сверены по 4 SHA256 (test12 A +81 с, B/C +56 с, touch-warm +24 
 в recovery, цикл повторён). Подробности —
 [отчёт этапа 8](docs/reports/stage-8.md), [матрица](docs/hardware-support.md)
 и [процедура возврата](docs/recovery.md). Android не проверялся.
+
+**Этап 9 закрыт 2026-12-23 по критериям выхода с оговорками** (фиксация
+статуса — после подтверждения пользователем). Следующий этап — **10
+(P1–P3)**, P0 закрыт. Кратко: официальный образ этапа 1 адаптирован
+in-place (метка `ALT-RAPHAEL`, `raphael` UID 1000, модули
+`6.16.9-alt-raphael`, Goodix cfg/fw, phosh software drop-in) и записан
+только в `/dev/sda31` с явного согласия (SHA256 p2 `2a24dcb6…` совпал,
+возврат в OrangeFox 4/4 SHA после ручного входа: `reboot` из RAM-ALT
+загрузил MIUI). Собран `boot.img` `ea2ab4c3…` (p0, `Image-goodix4`,
+DTB `915e0824…`, root-search initramfs с cfg/fw `ce8fe378…`). Phosh-сессия
+запущена 3/3 холодными стартами (`62e4755d…`, `99c3c6d3…`, `771a8c47…`;
+повтор `dbf5c510…`): DRM `card0-DSI-1` 1080×2340@60, pixman software
+rendering; touch 4 угла и свайпы подтверждены (`ui-tests*`, strict углы
+6/7/5/6); клавиатура Stevia (печать подтверждена); ориентация кнопкой
+работает; яркость — P1 `partial` (с артефактами, `Failed to set gamma for
+DSI-1`); P0 не деградировал (SSH/`usb0`, `input3`/`event3`, `Charging`,
+thermal 35.3–42.3 °C, без panic/oops); скриншоты/логи и visual-review
+APPROVE. Оговорки/открытые вопросы: cmdline `root=LABEL=ALT-RAPHAEL` не
+дошёл до `/proc/cmdline` (root найден fallback, `/dev/sda31`); аномалия
+boot1 — самовыход в fastboot ~12 мин без panic/watchdog (и похожая
+test5 → OrangeFox), причина не установлена; goodix cfg `-2` в раннем
+probe, `msm_dpu ... no GPU device`, OSK D-Bus toggle, nm logind `-2`,
+smbx `invalid property: 67`. GPU/Freedreno `untested`/`deferred`; Wi-Fi,
+звук, батарея и P2/P3 `untested`. Подробности —
+[отчёт этапа 9](docs/reports/stage-9.md), [матрица](docs/hardware-support.md).
+Android не проверялся.
 
 ## 1. Роль агента
 

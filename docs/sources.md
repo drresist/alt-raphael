@@ -63,6 +63,8 @@
 | S42 | [Xiaomi_Kernel_OpenSource, raphael-p-oss](https://github.com/MiCode/Xiaomi_Kernel_OpenSource/tree/663db50e195a8a54c8565ac4ab0c6d9ba7d80db0) | Публичная альтернатива fw (ihex), **не использована**: VID 13, SHA256 `06c5188ed7acbc2daf672e701832de6eda5fce8f0eb651ae80bb83af75677e09` (локальная копия `artifacts/stage8/firmware/goodix_gt9886_fw_f11.bin`). Для cfg использована та же ревизия (S34) | commit `663db50e195a8a54c8565ac4ab0c6d9ba7d80db0`; проверено 2026-12-23 | GPL-2.0 (OSS) |
 | S43 | Стоковый MIUI TGZ V12.5.6.0.RFKCNXM (S24/S32) | Стоковая альтернатива fw из TGZ, **не использована**: VID 23, SHA256 `e33a660d…`; выбран стоковый `aa0964…` (VID `03 04 02 27`) из recovery (S41) | проверено 2026-12-23 | проприетарные компоненты, локально |
 | S44 | [full.config](../kernel/config/full.config), [configs/stage4.json](../configs/stage4.json), [0007-goodix-ts-robust-init.patch](../kernel/patches/0007-goodix-ts-robust-init.patch), [raphael-p0.dts](../kernel/raphael-p0.dts) | Решение холодной нестабильности Goodix: `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y` (full.config SHA256 `37dae74bcbc0fd255d60e959f1e36ffdf9dbdbf37d596b47190aff2acef9b819`, `configs/stage4.json` обновлён; `olddefconfig` даёт `UPDATE=y`, собирается `goodix_gtx8_update.o`, `build-goodix4.log:57,153`, `RC=0`); в `0007` при `UPDATE=y` `GOODIX_CFG_RETRY_TIMES=1` (SHA256 `55fa0ce30303726e2ccfddc35b5a0751f4c4ea1cafd54040cda7d8c4fe3c61ca`); `&tp_active` откачен (DTB `915e0824…`); initramfs `ea6e8b3f…` (cfg+fw); образ test12 `ce4f284c…`. Результат: cold A/B/C 3/3 SSH и `input3` 3/3, `touch-warm` — физическое касание; статус touchscreen `pass` | 2026-12-23; проверено `test12/`, `test12/B|C/`, `test12/touch-warm/` | собственные наблюдения; производный от Linux GPL-2.0 |
+| S45 | Официальный образ ALT Mobile 11.0 `alt-mobile-phosh-def-11.0-aarch64.img.xz` (S16), профиль `def` (S15); артефакт сборки этапа 1 `artifacts/stage1/built/alt-mobile-phosh-def-20261222-aarch64.img` | Основа rootfs этапа 9: 9.26 GiB raw, MBR p1 EFI + p2 ext4 9.0 GiB, 1716 пакетов, Phosh 0.49/Phoc 0.49/Phrog/greetd/Stevia/PipeWire/Mesa/NetworkManager/sshd. Адаптация in-place (hdiutil/debugfs/tune2fs): метка `ALT-RAPHAEL`, пользователь `raphael` UID 1000, SSH-ключ, `ttyGS0`, NM `usb0` unmanaged, Goodix cfg/fw, модули `6.16.9-alt-raphael`, phosh software drop-in. Эталон `.img.xz` SHA256 `7636f831328e5058894ed7e58851feb12891183a04806b005a40cac4016809c8` не изменялся; raw SHA256 до `226506249234709b057110ce8bca4b6016d2e9df1e665b4d8031b2f64b96a5cf`, после `775848c1b205c4a37ce4cc22a3217035bc1e4edb9f486402ac23e96be2c84481` | сборка этапа 1 от 2026-12-22; адаптация 2026-12-23; `artifacts/stage9/rootfs-changes.txt`, `e2fsck.txt` | пакеты разных лицензий (см. S16); собственные изменения — по лицензии репозитория |
+| S46 | Локальные логи этапа 9 (`artifacts/stage9/`), [reports/stage-9.md](reports/stage-9.md), [hardware-support.md](hardware-support.md) | rootfs-on-UFS (запись только `/dev/sda31`, SHA256 p2 `2a24dcb6…` совпал), `boot.img` `ea2ab4c3…`, root-search initramfs `ce8fe378…`; Phosh 3/3 (`62e4755d…`, `99c3c6d3…`, `771a8c47…`; повтор `dbf5c510…`), DRM 1080×2340 pixman, touch 4 угла/жесты, Stevia, яркость `partial` (`Failed to set gamma for DSI-1`), P0 без деградации; открыты cmdline `root=` (fallback нашёл sda31) и аномалии самовыхода boot1/test5 | 2026-12-23; `artifacts/stage9/cycle/`, `sessions/B|C/`, `ui-tests*` | собственные наблюдения; ядро — GPL-2.0 |
 
 Примечание к S01: шаблон `Infobox device` не признаёт значение
 `category=archived`, поэтому страница попадает в `Pages with invalid category`,
@@ -121,6 +123,18 @@ oldid/дата обращения, а не SHA256. Перед следующим
   `pass`; экран — `pass` P0 (яркость — P1/`untested`); touchscreen —
   `pass`. Этап 8 закрыт 2026-12-23 по критериям (фиксация — после
   подтверждения пользователем), следующий — этап 9 (UI).
+- На этапе 9 (2026-12-23) официальный образ этапа 1 адаптирован in-place
+  (S45) и записан только в `/dev/sda31` (SHA256 p2 `2a24dcb6…` совпал);
+  Phosh-сессия 3/3 (+ boot2), touch 4 угла/жесты, клавиатура Stevia,
+  ориентация, P0 не деградировал, скриншоты/логи и visual-review PASS
+  (S46). Яркость `partial` (артефакты, `Failed to set gamma for DSI-1`);
+  GPU/Freedreno — `untested`/`deferred` (pixman), Wi-Fi/звук/батарея и
+  P2/P3 — `untested`. Открыты: cmdline `root=LABEL=ALT-RAPHAEL` не дошёл
+  до `/proc/cmdline` (root найден fallback; `/dev/sda31`), аномалия
+  самовыхода boot1 в fastboot ~12 мин (и test5 → OrangeFox), `reboot` из
+  RAM-ALT загрузил MIUI (OrangeFox сверен вручную, 4/4 SHA). Этап 9
+  закрыт 2026-12-23 с оговорками (фиксация — после подтверждения
+  пользователем); следующий — этап 10 (P1–P3).
 - Статусы железа в [hardware-support.md](hardware-support.md) — пересказ WIP
   wiki, а не результаты наших тестов.
 

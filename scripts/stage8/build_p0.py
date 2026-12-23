@@ -182,7 +182,14 @@ def main() -> int:
                    default=ROOT / "artifacts/stage7/initramfs-slim3.cpio.zst")
     p.add_argument("--soc-dtb", type=Path, required=True)
     p.add_argument("--out", type=Path, default=ROOT / "artifacts/stage8")
+    p.add_argument("--cmdline-append", default="",
+                   help="дописать параметры в конец cmdline (например, root=LABEL=...)")
     args = p.parse_args()
+
+    cmdline = CMDLINE
+    append = args.cmdline_append.strip()
+    if append:
+        cmdline = f"{CMDLINE} {append}"
 
     kernel = args.kernel.read_bytes()
     dtb = args.dtb.read_bytes()
@@ -194,9 +201,9 @@ def main() -> int:
     layout = verify_layout(kernel, dtb, initramfs, shim, soc,
                            ramdisk_blob, "p0")
     boot = bootimg.pack_bootimage(kernel=kernel_payload, ramdisk=ramdisk_blob,
-                                  cmdline=CMDLINE, os_version=0)
+                                  cmdline=cmdline, os_version=0)
     parsed = bootimg.unpack_header(boot)
-    require(parsed["cmdline"] == CMDLINE, "packed cmdline")
+    require(parsed["cmdline"] == cmdline, "packed cmdline")
     require(parsed["kernel"] == kernel_payload and parsed["ramdisk"] == ramdisk_blob,
             "packed payload")
     require(len(boot) == parsed["used"], "unexpected trailing bytes")
@@ -226,7 +233,7 @@ def main() -> int:
     (args.out / "manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (args.out / "SHA256SUMS").write_text(
-        f"{sha(boot)}  boot.img\n{sha(initramfs)}  initramfs.cpio.zst\n")
+        f"{sha(boot)}  boot.img\n{sha(initramfs)}  {args.initramfs.name}\n")
     print(manifest["boot_sha256"], args.out / "boot.img", len(boot))
     return 0
 

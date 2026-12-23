@@ -138,6 +138,24 @@ SHA256, собирает OMR1 и boot v1, пишет `manifest.json` и `SHA256S
 - Firmware, UFS и работа Android не проверялись; QEMU/HVF — только
   экспериментальный fallback по ADR-0002.
 
+## Этап 9: загрузка с rootfs на UFS
+
+На [этапе 9](reports/stage-9.md) постоянный rootfs (метка `ALT-RAPHAEL`)
+записан в `/dev/sda31` и загружается через `boot.img` `ea2ab4c3…` (35241984 Б,
+`layout_variant=p0`, `Image-goodix4` `5c0cbcb5…`, DTB `915e0824…`,
+root-search initramfs с Goodix cfg/fw `ce8fe378…`). Перепаковка
+initramfs — `scripts/stage9/build_rootsearch.sh`; в
+`scripts/stage8/build_p0.py` добавлен опциональный `--cmdline-append`
+(без него cmdline прежний). В manifest/boot cmdline добавлен
+`root=LABEL=ALT-RAPHAEL`, но на устройстве он не дошёл до `/proc/cmdline`
+и `altraphael-init: cmdline:`; root смонтирован fallback-перебором
+`/sys/class/block` (`/dev/sda31`). Причина не установлена (вероятно
+`bootargs` chosen DTB/ABL), дефект открыт, работе не мешает. QEMU
+проверил root-search init по `LABEL` (`ROOTFS_OK`); `Image-goodix4` в
+QEMU не запускался (нет `ARCH_VIRT` в full-конфиге). `hardware_boot_tested`
+в `artifacts/stage9/manifest.json` — `false`; фактическая загрузка на
+устройстве подтверждена логами Phosh-сессий 3/3 (`artifacts/stage9/`).
+
 ## Артефакты
 
 | Файл | SHA256 |

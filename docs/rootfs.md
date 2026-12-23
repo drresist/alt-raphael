@@ -103,3 +103,18 @@ NetworkManager, OpenSSH, iproute2, APT/RPM, bash, журнал, kmod,
   нет default-пользователя; root имеет заблокированный пароль.
 - Следующий этап — initramfs и загрузочный образ; для него нужно новое
   явное согласие пользователя на конкретный образ и хеш по ADR-0005.
+
+## Этап 9: rootfs на UFS
+
+На [этапе 9](reports/stage-9.md) постоянный rootfs записан в `/dev/sda31`
+(p2). Основа — официальный образ этапа 1
+`alt-mobile-phosh-def-20261222-aarch64.img` (9.26 GiB raw, p2 ext4 9.0 GiB,
+1716 пакетов, Phosh 0.49), адаптированный in-place: метка `ALT-RAPHAEL`,
+root в `/etc/fstab` по метке (`/boot/efi` удалён), пользователь `raphael`
+UID/GID 1000, SSH-ключ, модули `6.16.9-alt-raphael`, Goodix cfg/fw,
+Phosh software rendering (pixman). Адаптация и запись только sda31
+выполнены с явного согласия; локальный и устройственный SHA256 p2
+совпали (`2a24dcb6…`), возврат в OrangeFox сверен 4/4 SHA. Логи —
+`artifacts/stage9/` вне Git. Открытый вопрос: cmdline `root=LABEL=ALT-RAPHAEL`
+не дошёл до `/proc/cmdline`, root найден fallback initramfs (см.
+[boot-image.md](boot-image.md)).

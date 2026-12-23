@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-22
+## [Unreleased] — 2026-12-23
 
 ### Added
 
@@ -125,6 +125,50 @@
   2026-12-23 (фиксация — после подтверждения пользователем), следующий —
   этап 9 (UI). Оговорка: 30-мин smoke выполнен на test7 (до Goodix
   fw-update).
+- Этап 9: отчёт `docs/reports/stage-9.md`; официальный образ этапа 1
+  (`alt-mobile-phosh-def-20261222-aarch64.img`, 9.26 GiB raw, 1716
+  пакетов, Phosh 0.49) адаптирован in-place: метка `ALT-RAPHAEL`,
+  `raphael` UID/GID 1000, SSH-ключ, `ttyGS0`, NM `usb0` unmanaged, Goodix
+  cfg/fw, модули `6.16.9-alt-raphael`, phosh software drop-in
+  (`WLR_RENDERER=pixman`), `display-manager.service` → `phosh.service`
+  (откат — `phrog.service`); `e2fsck -fn` чисто. Эталон `.img.xz` не
+  тронут; raw SHA `22650624…` → `775848c1…`.
+- Этап 9: `scripts/stage9/build_rootsearch.sh` (root-search initramfs +
+  Goodix cfg/fw → `rootsearch-cfg-fw.cpio.zst`, SHA `ce8fe378…`,
+  835906 Б); в `scripts/stage8/build_p0.py` добавлен опциональный
+  `--cmdline-append` (без флага поведение прежнее). Собран `boot.img`
+  `ea2ab4c3…` (35241984 Б, p0, `Image-goodix4` `5c0cbcb5…`, DTB
+  `915e0824…`); QEMU root-search init → `ROOTFS_OK`.
+- Этап 9: rootfs записан только в `/dev/sda31` (с явного согласия):
+  `dd if=raw bs=1M skip=257 count=9229 | zstd -3 | ssh 'zstd -d | dd
+  of=/dev/sda31 bs=4M conv=fsync'`, `DD_RC=0`, 9677307904 Б, 168 с,
+  57.5 МБ/с; SHA256 p2 `2a24dcb6…` совпал с устройством; `blkid`:
+  `LABEL="ALT-RAPHAEL"`, `UUID="35d4b969-1db1-4cdc-9e2f-242a104f88a9"`,
+  `TYPE="ext4"`. После записи `reboot` из RAM-ALT загрузил MIUI (не
+  OrangeFox); OrangeFox проверен вручную — 4/4 SHA и verify rc=0.
+- Этап 9: Phosh-сессия 3/3 холодными стартами (`62e4755d…`,
+  `99c3c6d3…`, `771a8c47…`; повтор `dbf5c510…`): DRM `card0-DSI-1`
+  1080×2340@60, pixman, `fb0 msmdrmfb`, backlight, `input3`/`event3`,
+  SSH/`usb0`, `Charging`, thermal 35.3–42.3 °C, panic/oops нет.
+  UI-тесты: touch 4 угла и свайпы (`ui-tests` 62 down/up,
+  TL12/TR31/BL9/BR84; `ui-tests2` 3 касания/1 свайп; `ui-tests3` 34
+  касания, strict TL6/TR7/BL5/BR6, 4 свайпа, X 16..1063 Y 26..2322),
+  клавиатура Stevia (`osk-wayland`, печать подтверждена), ориентация
+  кнопкой, яркость `partial` (с артефактами, `Failed to set gamma for
+  DSI-1`), скриншоты 1080×2340 и visual-review APPROVE (minor UX).
+  Временный локальный пароль задан через `chpasswd`/tcb, `faillock
+  --reset`; значение в отчёт не входит, владельцу — сменить.
+- Этап 9: открытые вопросы — cmdline `root=LABEL=ALT-RAPHAEL` не дошёл
+  до `/proc/cmdline` (root найден fallback в `/sys/class/block`,
+  `/dev/sda31`); аномалия boot1 `771a8c47…` — самопроизвольный уход в
+  fastboot через ~12 мин без panic/watchdog (причина не установлена;
+  похожая аномалия test5 — возврат в OrangeFox); goodix cfg `-2` в раннем
+  probe, `msm_dpu ... no GPU device`, `phosh Unable to toggle OSK`,
+  NM logind `-2`, `qcom-smbx-charger invalid property: 67`.
+  GPU/Freedreno — `untested`/`deferred` (pixman); Wi-Fi/звук/батарея и
+  P2/P3 — `untested`. **Этап 9 закрыт 2026-12-23 с оговорками**
+  (фиксация — после подтверждения пользователем); следующий — этап 10
+  (P1–P3).
 
 ### Changed
 
@@ -168,6 +212,19 @@
 - Удалено допущение, что базовое ядро — mainline.
 
 ### Stage status
+
+- 2026-12-23. Этап 9 **закрыт с оговорками** (фиксация — после
+  подтверждения пользователем); следующий — этап 10 (P1–P3). Phosh 3/3
+  холодных старта (+ boot2), touch 4 угла/жесты, клавиатура Stevia,
+  ориентация кнопкой, P0 не деградировал, скриншоты/логи и visual-review
+  APPROVE; яркость — `partial` (артефакты, `Failed to set gamma for
+  DSI-1`). Открыты: cmdline `root=LABEL=ALT-RAPHAEL` не дошёл до
+  `/proc/cmdline` (root найден fallback, `/dev/sda31`); аномалия boot1 —
+  самовыход в fastboot ~12 мин без panic/watchdog; `reboot` из RAM-ALT
+  загрузил MIUI (OrangeFox сверен вручную, 4/4 SHA). Запись только
+  sda31; SHA256 p2 совпал. GPU/Freedreno `untested`/`deferred` (pixman),
+  Wi-Fi/звук/батарея и P2/P3 `untested`. Отчёт —
+  `docs/reports/stage-9.md`.
 
 - 2026-12-23. Этап 8 **закрыт по критериям выхода** (фиксация — после
   подтверждения пользователем); следующий — этап 9 (UI). Холодная

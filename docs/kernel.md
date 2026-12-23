@@ -189,5 +189,6 @@ modpost` не было. Дополнительно Kconfig сообщил о 9 �
   чтение UFS (запись не проверялась).
 - Заготовка RPM-пакетов ядра ALT остаётся отдельной задачей этапа 11:
   текущие артефакты пригодны как вход для SPEC.
-- Дальше — этап 9 (UI, Phosh); см. [ROADMAP.md](../ROADMAP.md) и
-  [reports/stage-8.md](reports/stage-8.md).
+- Этап 9 (Phosh, rootfs на UFS) закрыт 2026-12-23 с оговорками; см.
+  [reports/stage-9.md](reports/stage-9.md). Дальше — этап 10 (P1–P3);
+  см. [ROADMAP.md](../ROADMAP.md).
