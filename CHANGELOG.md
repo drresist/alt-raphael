@@ -169,6 +169,49 @@
   P2/P3 — `untested`. **Этап 9 закрыт 2026-12-23 с оговорками**
   (фиксация — после подтверждения пользователем); следующий — этап 10
   (P1–P3).
+- Этап 10: отчёт `docs/reports/stage-10.md`; этап **в работе
+  (`partial`)**: P1 частично, P2/P3 не начаты. Добавлены (не
+  закоммичены): `kernel/raphael-p1.dts` (p0 + ADSP/MPSS, Wi‑Fi с
+  `vdd-3.3-ch1-supply` и `qcom,calibration-variant="Xiaomi_raphael"`,
+  UART13/BT с LAA `local-bd-address`, GMU/GPU, I2C1/sound; `&rmtfs_mem`
+  сохраняет base compatible; CDSP/SLPI/i2c9/flash disabled) и
+  `kernel/patches/0008-bluetooth-btqca-fix-wcn3998-rom-version.patch`
+  (бэкпорт upstream `99b2c531…`: `rom_ver` WCN3998 → `crbtfw21.tlv`;
+  `btqca.ko` пересобран, 41192 Б, `4db305b3…`; `Image-goodix4`
+  `5c0cbcb5…` не менялся). DTB stage10–13: `447c52cf…`, `8a706c48…`,
+  `6a4333ee…`, `0ef87aa1…`; `boot.img` stage10–13: `cef5a75a…`,
+  `6ed0ae48…`, `406b8073…`, `cdc8e4d2…`.
+- Этап 10: firmware из стокового V12.5.6.0.RFKCNXM (локально, вне Git):
+  GPU `a640_gmu.bin`/`a640_zap.*`, ADSP `adsp.mbn`+`b00..b13`, MPSS
+  `modem.mbn`+`b00..b31` (без BSS `b16`/`b21`), `wlanmdsp.mbn`
+  (`be4a444f…`), BT `crbtfw21.tlv` (`46a09f53…`) + `qca/raphael/
+  crnv21.bin` (`148255b1…`); `board-2.bin` linux-firmware `c49d2f18…`
+  с вариантом `Xiaomi_raphael` (blob == стоковый `BD_F11GL.BIN`
+  `88b7167f…`), `board-2.bin.xz` → `.xz.bak`. Userspace: ALT p11
+  `rmtfs` 1.2, `pd-mapper` 1.1, `tqftpserv` 1.1.1, `libqrtr1` 1.2;
+  `tqftpserv` v1.2 (`b6bb92d4…`, `f360cffa…`) с `/readonly`;
+  `pd-mapper.service` отключён (`qcom_pd_mapper` в ядре); UCM2-профиль
+  `Xiaomi Mi 9T Pro` (`2c7f1608…`, `1e24791a…`); GPU drop-in
+  `WLR_RENDERER=gles2 GSK_RENDERER=gl` (pixman-бэкап), `phoc.ini`
+  `scale = 3`.
+- Этап 10: результаты P1 — Wi‑Fi `pass` (stage13: `wlan0` UP,
+  connected, канал 36, `WLAN.HL.3.0.c2-00350`; до фикса WLFW-краш
+  `WCSS_WLAN1_GDSCR.PWR_ON` на generic BDF — `stage12/cycle`),
+  Bluetooth `pass` (HCI 5.1, `crbtfw21.tlv`+`crnv21.bin`, `QCA setup on
+  UART is completed`, скан 12 устройств), GPU `pass` (GLES2, OpenGL ES
+  3.2 Mesa 25.2.8, `freedreno`/`FD640`, GMU v2.0.261), battery status
+  `pass` (96–97 %, `Charging`); звук `partial` (card0/TFA9874,
+  speaker-test rc=0, тон слышал пользователь; баг
+  `tfa987x_setup_dcdc()`, mbhc, mux ×12; stage13 — no soundcards/ SLIM
+  QMI `-110`/sound deferred); яркость `partial` (`brightness` write и
+  `actual_brightness` → `EINVAL`, `Failed to set gamma DSI-1`); кнопки
+  `partial` (`KEY_POWER`, `KEY_VOLUMEDOWN` 4 нажатия; `KEY_VOLUMEUP` 0
+  событий при IRQ 4). Аномалии: restart phosh → цикл gnome-session
+  (однажды MIUI); WCSS-краш → зависание до жёсткого сброса; live
+  `unbind`/`bind` slim-ngd → kworker Oops `qcom_slim_ngd_ssr_pdr_notify`
+  (`tainted=640`); `invalid property: 67`; P2/P3 —
+  `untested`/`deferred`. P0 не деградировал (stage13: failed units 0,
+  thermal max 39.6 °C, `Charging`).
 
 ### Changed
 
@@ -212,6 +255,17 @@
 - Удалено допущение, что базовое ядро — mainline.
 
 ### Stage status
+
+- 2026-12-23. Этап 10 **в работе (`partial`)**: P1 частично, P2/P3 не
+  начаты. Wi‑Fi, Bluetooth, GPU/Freedreno, battery status — `pass` с
+  логами; звук, яркость, кнопки — `partial`; P2 (modem/SIM/SMS/LTE/
+  voice/GPS/suspend) и P3 (камеры/popup/fingerprint/NFC/сенсоры) —
+  `untested`/`deferred`. P0 не деградировал. Исправлены: Wi‑Fi (BDF
+  `Xiaomi_raphael` + calibration-variant + ch1), BT (btqca 0008 +
+  `crnv21.bin` + LAA bdaddr), GPU (`a640_gmu`/zap + gles2). Открыты:
+  звук (UCM2 не проверен; SLIM QMI `-110`; баг `tfa987x_setup_dcdc()`),
+  яркость (`EINVAL`/gamma), `KEY_VOLUMEUP` (0 событий), аномалия Oops
+  при live rebind slim-ngd. Отчёт — `docs/reports/stage-10.md`.
 
 - 2026-12-23. Этап 9 **закрыт с оговорками** (фиксация — после
   подтверждения пользователем); следующий — этап 10 (P1–P3). Phosh 3/3

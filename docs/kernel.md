@@ -69,8 +69,8 @@ GPU/MDSS, тач, звук, зарядка и flash; `simple-framebuffer` вкл
 [0001-arm64-dts-qcom-add-raphael-ram-dtb.patch](../kernel/patches/0001-arm64-dts-qcom-add-raphael-ram-dtb.patch).
 Проверка: `dtc -I dtb -O dts` для собранного `raphael-ram.dtb` и
 исходного board DTB даёт одинаковые 27 предупреждений upstream DTS
-(дубли unit-address и лишние address-cells/size-cells); новых
-предупреждений оверлей не добавил.
+(stage4, kernel dtc 1.7.0; дубли unit-address и лишние
+address-cells/size-cells); новых предупреждений оверлей не добавил.
 
 ## Сборка
 
@@ -150,6 +150,45 @@ recovery offset 21732340) в initramfs `ea6e8b3f…` вместе с cfg
 modpost` не было. Дополнительно Kconfig сообщил о 9 переопределениях
 опций из фрагмента — это ожидаемое слияние.
 
+## Этап 10: P1 (DTS, btqca, firmware)
+
+Для P1 добавлено дерево [raphael-p1.dts](../kernel/raphael-p1.dts) —
+оверлей поверх `sm8150-xiaomi-raphael.dts` на базе p0. Включены
+`remoteproc_adsp`, `remoteproc_mpss`, `wifi` (с
+`vdd-3.3-ch1-supply = <&vreg_l10c_3p3>` и
+`qcom,calibration-variant = "Xiaomi_raphael"`), `uart13` и `bluetooth`
+(с локально-администрируемым placeholder `local-bd-address`, LAA),
+`gmu`, `gpu`, `i2c1`, `sound`; `remoteproc_cdsp`, `remoteproc_slpi`,
+`i2c9` и `pm8150l_flash` оставлены `disabled`. В отличие от p0/ram, в
+p1 не удаляется `compatible` у `&rmtfs_mem`: узел сохраняет base
+`compatible`/`client-id`/`vmid` для `rmtfs`. DTB по итерациям: stage10
+`447c52cf…`, stage11 `8a706c48…` (mpss+rmtfs), stage12 `6a4333ee…`
+(bdaddr), stage13 `0ef87aa1…` (variant+ch1). Текущий прогон с
+`clang+dtc 1.8.1` даёт 35 предупреждений upstream DTS (25
+`unique_unit_address` + 8 `interrupt_map` + 2
+`avoid_unnecessary_addr_size`); 27 — историческое значение stage4
+при kernel dtc 1.7.0 (без `interrupt_map`). `dtb-warn1/2.log`
+совпадают, `dtb-diff.txt` — только phandle и добавленные свойства.
+
+Bluetooth WCN3998: локальный патч
+[0008-bluetooth-btqca-fix-wcn3998-rom-version.patch](../kernel/patches/0008-bluetooth-btqca-fix-wcn3998-rom-version.patch)
+— бэкпорт upstream-коммита `99b2c531e0e797119ae1b9195a8764ee98b00e65`
+(в mainline на 2026-12-23 нет): для `QCA_WCN3998`
+`rom_ver = ((soc_ver & 0x0000f000) >> 7) | (soc_ver & 0xf)` →
+`crbtfw21.tlv` вместо `crbtfw01.tlv`. `btqca.ko` пересобран в
+QEMU-госте (`make O=.../kbuild/full modules`, 41192 Б, SHA256
+`4db305b3…`, vermagic `6.16.9-alt-raphael SMP mod_unload aarch64`);
+`Image` (`Image-goodix4` `5c0cbcb5…`) не менялся.
+
+Firmware P1 (из стокового V12.5.6.0.RFKCNXM; локально, вне Git):
+`qcom/a640_gmu.bin`, `qcom/sm8150/xiaomi/raphael/a640_zap.*` (GPU),
+`adsp.mbn` + `adsp.b00..b13`, `modem.mbn` + `modem.b00..b31` без
+отсутствующих в FAT `b16`/`b21` (BSS-сегменты не запрашиваются),
+`wlanmdsp.mbn`, `qca/crbtfw21.tlv`, `qca/raphael/crnv21.bin`,
+`ath10k/WCN3990/hw1.0/board-2.bin` из linux-firmware (запись
+`Xiaomi_raphael` побайтно совпадает со стоковым `BD_F11GL.BIN`).
+Подробности, SHA256 и результаты — в [reports/stage-10.md](reports/stage-10.md).
+
 ## Артефакты
 
 Пути указаны относительно репозитория; сами бинарники лежат вне Git в
@@ -190,5 +229,7 @@ modpost` не было. Дополнительно Kconfig сообщил о 9 �
 - Заготовка RPM-пакетов ядра ALT остаётся отдельной задачей этапа 11:
   текущие артефакты пригодны как вход для SPEC.
 - Этап 9 (Phosh, rootfs на UFS) закрыт 2026-12-23 с оговорками; см.
-  [reports/stage-9.md](reports/stage-9.md). Дальше — этап 10 (P1–P3);
-  см. [ROADMAP.md](../ROADMAP.md).
+  [reports/stage-9.md](reports/stage-9.md). Этап 10 в работе (`partial`):
+  P1 частично (Wi‑Fi/BT/GPU/battery `pass`; звук/яркость/кнопки
+  `partial`), P2/P3 не начаты; см. [reports/stage-10.md](reports/stage-10.md)
+  и [ROADMAP.md](../ROADMAP.md).

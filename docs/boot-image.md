@@ -156,6 +156,20 @@ QEMU не запускался (нет `ARCH_VIRT` в full-конфиге). `har
 в `artifacts/stage9/manifest.json` — `false`; фактическая загрузка на
 устройстве подтверждена логами Phosh-сессий 3/3 (`artifacts/stage9/`).
 
+## Этап 10: boot.img P1
+
+На [этапе 10](reports/stage-10.md) для P1 пересобирались только DTB и
+rootfs-обновления; ядро `Image-goodix4` (`5c0cbcb5…`), initramfs
+`ce8fe378…` и shim `d888146e…` не менялись. `boot.img` (35241984 Б,
+`layout_variant=p0`, cmdline с `root=LABEL=ALT-RAPHAEL`):
+stage10 `cef5a75a…` (DTB `447c52cf…`), stage11 `6ed0ae48…`
+(`8a706c48…`), stage12 `406b8073…` (`6a4333ee…`), stage13
+`cdc8e4d2…` (`0ef87aa1…`). Все загрузки — `fastboot boot` (RAM),
+разделы не прошивались; `hardware_boot_tested` в manifest остаётся
+`false`. Cmdline `root=LABEL=` по-прежнему не доходит до `/proc/cmdline`
+(root найден fallback, `/dev/sda31`). Подробности DTB — в
+[kernel.md](kernel.md), логи — `artifacts/stage10..13/`.
+
 ## Артефакты
 
 | Файл | SHA256 |

@@ -4,8 +4,11 @@
 изменений — [docs/plan-review.md](docs/plan-review.md); исходный текст —
 [docs/archive/ROADMAP-v1.md](docs/archive/ROADMAP-v1.md).
 
-Статус на 2026-12-23. Этапы 0, 2, 4, 6, 7, 8 и 9 закрыты. Этапы 1 и 5
-остаются `partial` по ADR-0002. На этапе 3 проверены загрузка контрольного
+Статус на 2026-12-23. Этапы 0–9 закрыты (этапы 1 и 5 остаются `partial`
+по ADR-0002; этап 9 закрыт с оговорками). Этап 10 (P1–P3) в работе:
+P1 частично — Wi‑Fi, Bluetooth, GPU, battery status `pass`; звук,
+яркость, кнопки `partial`; P2/P3 не начаты (`untested`/`deferred`).
+На этапе 3 проверены загрузка контрольного
 Linux в ОЗУ и возврат в OrangeFox, выбран путь A.
 [Подробности](docs/reports/stage-3.md).
 На этапе 4 собраны ядро 6.16.9 и DTB из закреплённого downstream-источника;
@@ -72,6 +75,20 @@ smbx `invalid property: 67`. GPU/Freedreno `untested`/`deferred`; Wi-Fi,
 звук, батарея и P2/P3 `untested`. Подробности —
 [отчёт этапа 9](docs/reports/stage-9.md), [матрица](docs/hardware-support.md).
 Android не проверялся.
+
+**Этап 10 (P1–P3) в работе с 2026-12-23, статус `partial`**: выполнен
+частичный P1 (RAM-загрузки `fastboot boot`, firmware/daemons/UCM —
+в rootfs `/dev/sda31` с согласия; разделы не прошивались). Добавлены
+`kernel/raphael-p1.dts` (ADSP/MPSS, Wi‑Fi с `vdd-3.3-ch1-supply` и
+`qcom,calibration-variant="Xiaomi_raphael"`, UART13/BT с LAA
+`local-bd-address`, GMU/GPU, I2C1/sound), патч `0008` (btqca WCN3998
+`rom_ver`), firmware GPU/ADSP/modem/wlanmdsp/BT, `board-2.bin`
+linux-firmware (`Xiaomi_raphael`), ALT p11 `rmtfs`/`tqftpserv` v1.2
+(`/readonly`)/`libqrtr` и UCM2. Статусы P1: Wi‑Fi, Bluetooth,
+GPU/Freedreno, battery status — `pass`; звук, яркость, кнопки —
+`partial`; P2/P3 — `untested`/`deferred`. P0 не деградировал.
+Подробности и открытые вопросы — [отчёт этапа 10](docs/reports/stage-10.md),
+[матрица](docs/hardware-support.md).
 
 ## 1. Роль агента
 

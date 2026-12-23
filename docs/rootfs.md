@@ -118,3 +118,26 @@ Phosh software rendering (pixman). Адаптация и запись тольк
 `artifacts/stage9/` вне Git. Открытый вопрос: cmdline `root=LABEL=ALT-RAPHAEL`
 не дошёл до `/proc/cmdline`, root найден fallback initramfs (см.
 [boot-image.md](boot-image.md)).
+
+## Этап 10: rootfs P1 (firmware, QMI/QRTR, UCM)
+
+На [этапе 10](reports/stage-10.md) в рабочий rootfs `/dev/sda31`
+добавлялись overlay-обновления (локально, вне Git; разделы не
+прошивались): firmware GPU/ADSP/BT (`a640_gmu.bin`, `a640_zap.*`,
+`adsp.mbn`+`b*.bNN`, `crbtfw21.tlv`, `qca/raphael/crnv21.bin`;
+`artifacts/stage10/rootfs-firmware/`), modem (`modem.mbn`+`b00..b31`
+без BSS `b16`/`b21`) и пересобранный `btqca.ko` (`4db305b3…`;
+`artifacts/stage11/rootfs-update/`), ALT p11 `rmtfs` 1.2,
+`pd-mapper` 1.1, `tqftpserv` 1.1.1, `libqrtr1` 1.2
+(`artifacts/stage12/rootfs-update/`; `pd-mapper.service` отключён),
+`tqftpserv` v1.2 (`f360cffa…`) + `wlanmdsp.mbn` (`be4a444f…`;
+`rootfs-update2/`), `board-2.bin` (`c49d2f18…`, `board-2.bin.xz` →
+`.xz.bak`; `stage13/rootfs-update3/`) и UCM2-профиль `Xiaomi Mi 9T Pro`
+(`conf.d/sdm845/Xiaomi Mi 9T Pro.conf` `2c7f1608…` +
+`Qualcomm/sm8150/raphael/HiFi.conf` `1e24791a…`;
+`stage13/rootfs-update4/`). GPU drop-in переключён на
+`WLR_RENDERER=gles2 GSK_RENDERER=gl` (бэкап pixman
+`10-software.conf.pixman`), в `phoc.ini` закреплён `scale = 3`.
+`rmtfs` и `tqftpserv` активны; `pd-mapper` inactive/disabled
+(в ядре `qcom_pd_mapper`). UCM2 установлен, но не проверен: на stage13
+карта звука не поднялась (`no soundcards`, SLIM QMI `-110`).

@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Stage 12 P1: stage 11 P1 plus a placeholder Bluetooth BD address and
+ * userspace QMI/QRTR services (remote filesystem, PD mapper, TFTP). Stage 11
+ * P1 baseline: P0 with Wi-Fi, Bluetooth UART13, GPU/GMU, sound (I2C1
+ * TFA9874 speaker amp), ADSP and MPSS (Wi-Fi WLFW/QMI, modem) enabled.
+ * rmtfs_mem keeps the base compatible/client-id/vmid for the remoteproc memory
+ * sharing. CDSP, SLPI, NFC (I2C9) and flash stay off.
+ */
+#include <dt-bindings/usb/pd.h>
+#include "sm8150-xiaomi-raphael.dts"
+
+/ {
+	chosen {
+		/* Preserve the verified screen/USB probe settings on this board. */
+		bootargs = "console=tty0 consoleblank=0 fbcon=font:TER16x32 rdinit=/init panic=0 clk_ignore_unused pd_ignore_unused regulator_ignore_unused cpuidle.off=1 deferred_probe_timeout=8";
+		linux,initrd-start = <0 0>;
+		linux,initrd-end = <0 0>;
+	};
+
+	/* The loader populates its own FDT, not the DTB staged in the ramdisk. */
+	memory@80000000 {
+		reg = <0 0x80000000 0 0x3cc00000>,
+		      <0 0xc0000000 1 0x40000000>;
+	};
+
+	reserved-memory {
+		memory@af000000 {
+			reg = <0 0xaf000000 0 0x01000000>;
+			no-map;
+		};
+		memory@b0000000 {
+			reg = <0 0xb0000000 0 0x00400000>;
+			no-map;
+		};
+		ramoops@a1600000 {
+			/delete-property/ compatible;
+			/delete-property/ console-size;
+			/delete-property/ ecc-size;
+			/delete-property/ ftrace-size;
+			/delete-property/ pmsg-size;
+			/delete-property/ record-size;
+		};
+	};
+};
+
+/* The union of the two XBL reservations ends where AOP starts. */
+&xbl_mem { reg = <0 0x85d00000 0 0x00200000>; };
+&framebuffer {
+	/delete-property/ clocks;
+	status = "okay";
+};
+
+&ufs_mem_hc { status = "okay"; };
+&ufs_mem_phy { status = "okay"; };
+&remoteproc_adsp { status = "okay"; };
+&remoteproc_cdsp { status = "disabled"; };
+&remoteproc_mpss { status = "okay"; };
+&remoteproc_slpi { status = "disabled"; };
+&wifi {
+	status = "okay";
+	vdd-3.3-ch1-supply = <&vreg_l10c_3p3>;
+	qcom,calibration-variant = "Xiaomi_raphael";
+};
+&uart13 { status = "okay"; };
+&gmu { status = "okay"; };
+&gpu { status = "okay"; };
+&mdss { status = "okay"; };
+&mdss_dsi0 {
+	status = "okay";
+	panel@0 { status = "okay"; };
+};
+&mdss_dsi0_phy { status = "okay"; };
+&disp_vci_vreg { status = "okay"; };
+&i2c1 { status = "okay"; };
+&i2c9 { status = "disabled"; };
+&i2c19 {
+	status = "okay";
+	goodix@5d { status = "okay"; };
+};
+&sound { status = "okay"; };
+&pm8150b_fg {
+	status = "okay";
+	power-supplies = <&pm8150b_charger>;
+};
+&pm8150b_charger {
+	status = "okay";
+	monitored-battery = <&battery>;
+};
+&pm8150b_vbus { status = "okay"; };
+&pm8150b_typec {
+	vdd-pdphy-supply = <&vreg_l2a_3p1>;
+	status = "okay";
+
+	connector {
+		compatible = "usb-c-connector";
+
+		power-role = "sink";
+		data-role = "device";
+		self-powered;
+
+		op-sink-microwatt = <10000000>;
+
+		sink-pdos = <PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)>;
+	};
+};
+&pm8150l_flash { status = "disabled"; };
+
+&bluetooth {
+	/* Placeholder locally-administered address 02:1a:7d:da:71:13.
+	 * DT binding stores the BD address least significant byte first.
+	 */
+	local-bd-address = [13 71 da 7d 1a 02];
+};

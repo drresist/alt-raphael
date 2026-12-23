@@ -1,0 +1,28 @@
+Bluetooth: btqca: fix WCN3998 ROM version calculation
+
+Backport of upstream fix (commit 99b2c531e0e797119ae1b9195a8764ee98b00e65,
+2026-12-23; not in mainline as of 2026-12-23).
+
+Upstream fix: "Bluetooth: qca: fix ROM version reading on WCN3998 chips"
+https://kernel.googlesource.com/pub/scm/linux/kernel/git/harry/linux/+/99b2c531e0e797119ae1b9195a8764ee98b00e65
+Backported to downstream 6.16.9 (1c2fe67fb1618b04732a1811c7a21d8ad3fabd31); checked 2026-12-23.
+
+On WCN3998 with QCA SOC Version 0x40010224 / ROM Version 0x00001001 the
+controller version becomes 0x02241001. The generic branch computes
+rom_ver = 0x01 and requests qca/crbtfw01.tlv, but WCN3998 encodes the ROM
+version in bits 12..15: ((soc_ver & 0x0000f000) >> 7) | (soc_ver & 0xf)
+yields 0x21 (qca/crbtfw21.tlv).
+
+Source tree: downstream 6.16.9 with 0003..0007 applied.
+
+--- a/drivers/bluetooth/btqca.c
++++ b/drivers/bluetooth/btqca.c
+@@ -804,6 +804,8 @@
+ 	 */
+ 	if (soc_type == QCA_WCN3988)
+ 		rom_ver = ((soc_ver & 0x00000f00) >> 0x05) | (soc_ver & 0x0000000f);
++	else if (soc_type == QCA_WCN3998)
++		rom_ver = ((soc_ver & 0x0000f000) >> 0x07) | (soc_ver & 0x0000000f);
+ 	else
+ 		rom_ver = ((soc_ver & 0x00000f00) >> 0x04) | (soc_ver & 0x0000000f);
+ 
