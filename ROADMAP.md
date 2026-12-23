@@ -18,28 +18,35 @@ RAM-образа: systemd дошёл до multi-user, доступны USB-ко�
 после возврата в OrangeFox совпали четыре SHA256. Полный RAM-образ этапа 6
 в эту область памяти не помещается. См.
 [отчёт этапа 7](docs/reports/stage-7.md).
-Этап 8 в работе: 2026-12-23 выполнены циклы test1–test7 (и test5b) на
+Этап 8 в работе (P0 почти закрыт, блокер — нестабильный touch на
+холодном старте): 2026-12-23 выполнены циклы test1–test11 (и test5b) на
 образе `layout_variant=p0` (только RAM-загрузки через `fastboot boot`,
-запись в разделы не выполнялась). test2 исправил probe зарядки
-(`monitored-battery`/`power-supplies`), test3 поднял Goodix cfg из
-стокового `boot.img` (драйвер, `input3`/`event3`, IRQ; физическое
-касание не проверялось — touchscreen `partial`), test4 добавил
-Type-C/VBUS (`tcpm` видит 5 В, sink/device). Для зарядки добавлены
-патчи `0003` (backport upstream SMB5 v4) и локальный `0004`
-(`0x365` и сброс `SUSPEND_ON_COLLAPSE_USBIN_BIT`); на test7 зарядка
-пошла: `pm8150b-charger` `ONLINE=1`, `Charging`, ток ~153 мА, `usb_type`
-CDP, `qcom-battery` `Charging` (но `CAPACITY=65` за 30 с не выросла —
-нужно длительное подтверждение). Загрузка, чтение UFS, USB и SSH
-подтверждены логами, экран и thermal `partial`. Возвраты в OrangeFox
-после test1–test7 сверены по 4 SHA256 (test2 — 24 с, test5b — 24 с,
-test7 — 23 с; в test5 — аномальный самопроизвольный возврат без
-`reboot`, причина не установлена; подробности —
-[отчёт этапа 8](docs/reports/stage-8.md) и
-[процедура возврата](docs/recovery.md)). Этап не закрыт: нужны три
-холодных старта, физическое касание/`evtest`, длительное подтверждение
-зарядки (рост capacity), 30-минутный smoke-тест и возврат со сверкой
-SHA256 после каждого следующего цикла. Android и восстановление после
-записи не проверены.
+запись в разделы не выполнялась), холодные старты и 30-минутный smoke.
+test2 исправил probe зарядки (`monitored-battery`/`power-supplies`),
+test3 поднял Goodix cfg из стокового `boot.img`, test4 добавил
+Type-C/VBUS, test5–test7 — SMB5 (`0003`, `0004`: `0x365` и сброс
+`SUSPEND_ON_COLLAPSE_USBIN_BIT`), test8–test11 — локальные Goodix
+`0005`–`0007` и DTS `&tp_active`. Статусы P0: загрузка (RAM),
+UFS/чтение, USB, SSH — `pass`; зарядка — `pass` (окно с хабом: capacity
+53→55, charger ток до 652 мА, battery положительный); thermal control —
+`pass` (smoke 30.3 мин, CPU 85.7 °C < passive 90, без
+critical/passive trip, panic/oops/watchdog, возврат 23 с и 4/4 SHA);
+экран — `partial` (DSI-1/fb0/backlight и визуальная консоль есть,
+яркость не проверялась, `fb0` warn косметический); touchscreen —
+`partial` (физическое касание подтверждено на test7 warm: 2168 событий
+`event3`; холодный старт нестабилен: test7 cycle1 ok, cycle2/3 fail;
+после `0005`–`0007`/`tp_active` test10 A ok, test8 A, test9 A, test10 B,
+test11 A fail — IC не отвечает/doze, `gpio122` low; причина не
+установлена). Холодные старты: SSH 3/3 на test7 (touch 2/3 fail) и 5/5
+на test8–11 (touch 1/5), возвраты 4/4 SHA256. Возвраты в OrangeFox
+после test1–test11, coldstart и smoke сверены по 4 SHA256 (test2 — 24 с,
+test5b — 24 с, test7 — 23 с, smoke — 23 с; в test5 — аномальный
+самопроизвольный возврат без `reboot`, причина не установлена;
+подробности — [отчёт этапа 8](docs/reports/stage-8.md) и
+[процедура возврата](docs/recovery.md)). Этап не закрыт: нужен
+стабильный touch на холодном старте, 3/3 холодных старта с `pass` по
+всем P0, проверка яркости и повторный smoke на финальном образе. Android
+и восстановление после записи не проверены.
 
 ## 1. Роль агента
 

@@ -1,0 +1,167 @@
+Goodix GT9886 robust power/reset init for cold boot:
+- lengthen power sequencing delays: rails-low settle 50 ms, vdd->avdd
+  20 ms, reset low 20 ms, reset release wait 300 ms; keep DTS
+  power-on-delay-us and enforce at least 50 ms off settle
+- retry cfg/hw init up to 6 times with a full power cycle and linear
+  backoff (200 ms * attempt) between attempts
+- poll the PID register (up to 10 x 50 ms) before cfg matching and wait
+  until it answers with the hw_pid from the first cfg package; log the
+  number of polls and time on success/failure
+
+Source tree: downstream 6.16.9 with 0003/0004/0005/0006 applied.
+
+--- a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.c
++++ b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.c
+@@ -66,9 +66,9 @@
+ #define PINCTRL_STATE_ACTIVE					"pmx_ts_active"
+ #define PINCTRL_STATE_SUSPEND					"pmx_ts_suspend"
+ /* Power sequencing delays (DTS supplies power-on/off delay in us). */
+-#define GOODIX_POWER_RAIL_SETTLE_MS		10	/* both rails low before power-on */
+-#define GOODIX_VDD_TO_AVDD_MS			5	/* vdd stable before avdd */
+-#define GOODIX_POWER_OFF_SETTLE_MS		10	/* fallback if DTS has no off delay */
++#define GOODIX_POWER_RAIL_SETTLE_MS		50	/* both rails low before power-on */
++#define GOODIX_VDD_TO_AVDD_MS			20	/* vdd stable before avdd */
++#define GOODIX_POWER_OFF_SETTLE_MS		50	/* minimum off settle, even if DTS is shorter */
+ extern int goodix_start_cfg_bin(struct goodix_ts_core *ts_core);
+ extern int goodix_i2c_write(struct goodix_ts_device *dev, unsigned int reg, unsigned char *data, unsigned int len);
+ 
+@@ -1061,6 +1061,7 @@
+ int goodix_ts_power_off(struct goodix_ts_core *core_data)
+ {
+ 	struct goodix_ts_board_data *ts_bdata = board_data(core_data);
++	unsigned int off_ms = 0;
+ 	int r = 0;
+ 
+ 	ts_info("Device power off");
+@@ -1072,9 +1073,10 @@
+ 	gpio_direction_output(ts_bdata->avdd_gpio, 0);
+ 	core_data->power_on = 0;
+ 	if (ts_bdata->power_off_delay_us)
+-		msleep(DIV_ROUND_UP(ts_bdata->power_off_delay_us, 1000));
+-	else
+-		msleep(GOODIX_POWER_OFF_SETTLE_MS);
++		off_ms = DIV_ROUND_UP(ts_bdata->power_off_delay_us, 1000);
++	if (off_ms < GOODIX_POWER_OFF_SETTLE_MS)
++		off_ms = GOODIX_POWER_OFF_SETTLE_MS;
++	msleep(off_ms);
+ 	return r;
+ }
+ 
+--- a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_i2c.c
++++ b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_i2c.c
+@@ -82,8 +82,8 @@
+ #define	TS_CMD_REG_READY				0xFF
+ 
+ /* Hardware reset timing for cold boot */
+-#define TS_RESET_LOW_MS					10	/* reset pulse low time */
+-#define TS_RESET_HIGH_MS				100	/* boot wait after reset release */
++#define TS_RESET_LOW_MS					20	/* reset pulse low time */
++#define TS_RESET_HIGH_MS				300	/* boot wait after reset release */
+ 
+ #ifdef CONFIG_OF
+ int pre_event;
+--- a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_cfg_bin.c
++++ b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_cfg_bin.c
+@@ -1,20 +1,69 @@
+ #include "goodix_cfg_bin.h"
+ #include <drm/msm_drm_notify.h>
+ 
+-#define GOODIX_CFG_RETRY_TIMES		3
++#define GOODIX_CFG_RETRY_TIMES		6
++#define GOODIX_CFG_RETRY_PAUSE_MS	200	/* linear backoff per retry attempt */
++#define GOODIX_IC_READY_POLL_TIMES	10	/* pid polls before giving up */
++#define GOODIX_IC_READY_POLL_MS		50	/* delay between pid polls */
+ 
+ extern int goodix_i2c_write(struct goodix_ts_device *dev, unsigned int reg, unsigned char *data, unsigned int len);
+ extern int goodix_i2c_read(struct goodix_ts_device *dev, unsigned int reg, unsigned char *data, unsigned int len);
++extern int goodix_i2c_read_trans(struct goodix_ts_device *dev, unsigned int reg, unsigned char *data, unsigned int len);
+ extern int goodix_hw_reset(struct goodix_ts_device *dev);
+ extern struct goodix_module goodix_modules;
+ 
+-/* Full power cycle so a cold-boot IC answers with valid config data. */
+-static void goodix_cfg_power_cycle(struct goodix_ts_core *core_data)
++/*
++ * Full power cycle so a cold-boot IC answers with valid config data.
++ * The pause grows linearly with the attempt number to give the rails and
++ * the IC more time after each reset.
++ */
++static void goodix_cfg_power_cycle(struct goodix_ts_core *core_data, int attempt)
+ {
+ 	goodix_ts_power_off(core_data);
+ 	goodix_ts_power_on(core_data);
+ 	goodix_hw_reset(core_data->ts_dev);
+ 	msleep(100);
++	if (attempt > 0)
++		msleep(GOODIX_CFG_RETRY_PAUSE_MS * attempt);
++}
++
++/*
++ * Poll the PID register until it matches the PID from the first cfg package.
++ * A cold-boot GT9886 can ACK I2C while still returning garbage until the
++ * power rails and reset have settled.
++ */
++static int goodix_wait_ic_ready(struct goodix_ts_device *ts_dev,
++				struct goodix_cfg_bin *cfg_bin)
++{
++	struct goodix_cfg_package *pkg;
++	u8 pid[TS_CFG_BLOCK_PID_LEN] = {0x00};
++	u16 addr;
++	u8 read_len;
++	int i, r;
++
++	if (!cfg_bin->head.pkg_num || !cfg_bin->cfg_pkgs)
++		return 0;
++	pkg = &cfg_bin->cfg_pkgs[0];
++	addr = pkg->reg_info.pid.addr;
++	read_len = pkg->reg_info.pid.reserved1;
++	if (!addr || read_len == 0 || read_len > TS_CFG_BLOCK_PID_LEN)
++		return 0;
++
++	for (i = 0; i < GOODIX_IC_READY_POLL_TIMES; i++) {
++		memset(pid, 0, sizeof(pid));
++		r = goodix_i2c_read_trans(ts_dev, addr, pid, read_len);
++		if (!r && !strncmp(pid, pkg->cnst_info.hw_pid, read_len)) {
++			ts_err("IC ready after %d poll(s) (%d ms), reg:0x%04x",
++					i + 1, i * GOODIX_IC_READY_POLL_MS, addr);
++			return 0;
++		}
++		msleep(GOODIX_IC_READY_POLL_MS);
++	}
++	ts_err("IC not ready after %d polls (%d ms), reg:0x%04x",
++			GOODIX_IC_READY_POLL_TIMES,
++			GOODIX_IC_READY_POLL_TIMES * GOODIX_IC_READY_POLL_MS,
++			addr);
++	return -EAGAIN;
+ }
+ 
+ int goodix_start_cfg_bin(struct goodix_ts_core *ts_core)
+@@ -213,7 +262,7 @@
+ 		ts_err("get reg and cfg from cfg_bin FAILED, r:%d, try:%d",
+ 				r, retry + 1);
+ 		if (retry + 1 < GOODIX_CFG_RETRY_TIMES)
+-			goodix_cfg_power_cycle(core_data);
++			goodix_cfg_power_cycle(core_data, retry + 1);
+ 	}
+ 	if (r) {
+ 		if (r != -EBUS) {
+@@ -252,7 +301,7 @@
+ 			break;
+ 		ts_err("hw init FAILED, r:%d, try:%d", r, retry + 1);
+ 		if (retry + 1 < GOODIX_CFG_RETRY_TIMES)
+-			goodix_cfg_power_cycle(core_data);
++			goodix_cfg_power_cycle(core_data, retry + 1);
+ 	}
+ 	if (r)
+ 		goto exit;
+@@ -338,6 +387,11 @@
+ 		goto exit;
+ 	}
+ 
++	/* wait until the IC answers with its expected PID */
++	r = goodix_wait_ic_ready(ts_dev, cfg_bin);
++	if (r)
++		goto exit;
++
+ 	/*select suitable cfg packages*/
+ 	for (i = 0; i < cfg_bin->head.pkg_num; i++) {
+ 		/*get ic type*/

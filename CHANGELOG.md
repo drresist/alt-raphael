@@ -64,6 +64,32 @@
   `CAPACITY=65` за 30 с не выросла (рост ещё не подтверждён). Аномалия
   test5: самопроизвольный переход в OrangeFox без `reboot` (причина не
   установлена). Возвраты test5b/test6/test7 сверены по 4 SHA256.
+- Этап 8: циклы test8–test11 и локальные патчи Goodix
+  `0005-goodix-ts-stability`, `0006-goodix-ts-power-sequence`,
+  `0007-goodix-ts-robust-init`; в `kernel/raphael-p0.dts` добавлен
+  `&tp_active` (gpio122/54/98/100, DTB `798f59e3…`). Физическое касание
+  подтверждено на test7 warm (`diagnostics-touch/touch-summary.txt`: 2168
+  событий `event3`, `BTN_TOUCH` 20/21, 3 слота, X 19..1066, Y 12..2331).
+  Холодный старт нестабилен: test7 cycle1 ok, cycle2/3 fail; после
+  патчей test10 A ok, test8 A/test9 A/test10 B/test11 A fail (`IC not
+  ready`, `r:-11`, doze disable FAILED, gpio122 low). Причина не
+  установлена; touchscreen — `partial`.
+- Этап 8: холодные старты и smoke — 3/3 холодных старта test7 дошли до
+  SSH (новые boot_id, 4/4 SHA256), но touch 2/3 fail; после фиксов
+  SSH 5/5 и 4/4 SHA, touch 1/5. 30-минутный smoke
+  (`diagnostics-smoke7/`): 61 сэмпл, 1817 с, CPU 85.7 °C, GPU 58.8 °C,
+  cluster 77.6 °C, PMIC 61.85 °C, battery 41.0 °C, без critical/passive
+  trip, panic/oops/watchdog/reboot; возврат 23 с, 4/4 SHA256. Thermal
+  control — `pass`.
+- Этап 8: зарядка финализирована — `diagnostics-test7-long/` (10 мин,
+  `Charging`, ~203 мА) и `diagnostics-charge-hub/` (90 сэмплов, capacity
+  53→55, charger ток до 652030 мкА, `CURRENT_MAX=550000`, battery ток
+  положительный до 356445 мкА); статус — `pass`. В `diagnostics-smoke7/`
+  после нагрузки снова `capacity=53` при `Charging` — наблюдение FG.
+- Этап 8: разобран `fb0: sys_imageblit/fillrect framebuffer is not in
+  virtual address space` — косметический warn (`msm_fbdev.c` не ставит
+  `FBINFO_VIRTFB`), fbcon рисует; фикс не делался. Экран остаётся
+  `partial` (яркость не проверялась).
 
 ### Changed
 
@@ -94,17 +120,34 @@
   стенда включает `kpartx` и HTTPS.
 - Этап 8: `kernel/raphael-p0.dts` — `monitored-battery`/`power-supplies`
   для `pm8150b_charger`/`pm8150b_fg` (оба PSY появились, ошибки probe
-  исчезли) и `pm8150b_vbus`/`pm8150b_typec` с `connector` sink/device
-  (Type-C/PD видит 5 В). Root cause зарядки установлен: патчи `0003`
+  исчезли), `pm8150b_vbus`/`pm8150b_typec` с `connector` sink/device
+  (Type-C/PD видит 5 В) и `&tp_active` с pins 122/54/98/100 (mux
+  Goodix; DTB `798f59e3…`). Root cause зарядки установлен: патчи `0003`
   (upstream SMB5 v4) и `0004` (`0x365` и сброс bit7); на test7 зарядка
-  пошла (`ONLINE=1`, `Charging`, +153 мА на charger psy), статус
-  остаётся `partial` до подтверждения роста capacity.
+  пошла, длительное окно с хабом подтвердило рост capacity 53→55 и ток до
+  652 мА — статус `pass`. Goodix получил локальные `0005`–`0007`, но
+  холодный отказ IC/doze не вылечен (touch — `partial`).
 
 - Удалено допущение, что для raphael доступна актуальная штатная конфигурация
   postmarketOS.
 - Удалено допущение, что базовое ядро — mainline.
 
 ### Stage status
+
+- 2026-12-23. Этап 8 — почти закрыт по P0, блокер: нестабильный touch на
+  холодном старте. Загрузка (RAM), UFS/чтение, USB, SSH, зарядка (хаб,
+  capacity 53→55, ток до 652 мА) и thermal control (smoke 30.3 мин: CPU
+  85.7 °C < passive 90, GPU 58.8, cluster 77.6, PMIC 61.85, без
+  trip/panic/oops/watchdog, возврат 23 с и 4/4 SHA) — `pass`. Экран —
+  `partial` (DSI/fb0/backlight и визуальная консоль есть; яркость не
+  проверялась; `fb0` warn косметический). Touch — `partial`: физическое
+  касание подтверждено на test7 warm (2168 событий `event3`), но холодный
+  старт нестабилен (test7 cycle1 ok, cycle2/3 fail; после Goodix
+  `0005`–`0007` и DTS `tp_active`: test10 A ok, test8 A/test9 A/test10
+  B/test11 A fail — IC не отвечает/doze, `gpio122` low; причина не
+  установлена). Холодные старты: SSH 3/3 на test7 и 5/5 на test8–11,
+  во всех возврат 4/4 SHA. Этап не закрыт; отчёт —
+  `docs/reports/stage-8.md`.
 
 - 2026-12-23. Этап 8 — в работе: P0-диагностика на raphael
   (`layout_variant=p0`, циклы test1–test7 и test5b, загрузка в ОЗУ).

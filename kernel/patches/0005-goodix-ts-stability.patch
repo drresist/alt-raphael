@@ -1,0 +1,233 @@
+Goodix GT9886 cold-boot stability fixes for downstream 6.16.9:
+- get pinctrl without "default" state and apply pmx_ts_active before
+  power-on and IC reset in probe; defer probe on -EPROBE_DEFER
+- honor goodix,power-on-delay-us after power-on
+- retry cfg/reg read and hw init up to 3 times with IC reset + 100 ms
+- make ts_err emit pr_err so failure reasons are visible in dmesg
+- fix ts_err format for unsigned long touch_id
+
+Source tree: downstream 6.16.9, 1c2fe67fb1618b04732a1811c7a21d8ad3fabd31
+Applies on top of baseline (0003/0004 touch only qcom_smbx.c).
+
+diff --git a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_cfg_bin.c b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_cfg_bin.c
+--- a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_cfg_bin.c
++++ b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_cfg_bin.c
+@@ -1,6 +1,8 @@
+ #include "goodix_cfg_bin.h"
+ #include <drm/msm_drm_notify.h>
+ 
++#define GOODIX_CFG_RETRY_TIMES		3
++
+ extern int goodix_i2c_write(struct goodix_ts_device *dev, unsigned int reg, unsigned char *data, unsigned int len);
+ extern int goodix_i2c_read(struct goodix_ts_device *dev, unsigned int reg, unsigned char *data, unsigned int len);
+ extern int goodix_hw_reset(struct goodix_ts_device *dev);
+@@ -165,6 +167,7 @@
+ 
+ 	struct device *dev = ts_dev->dev;
+ 	int r;
++	int retry;
+ 
+ #ifdef CONFIG_GOODIX_HWINFO
+ 		u8 *tp_maker;
+@@ -194,21 +197,29 @@
+ 	ts_dev->doze_mode_set_count = 0;
+ 	mutex_init(&ts_dev->doze_mode_lock);
+ 	/*get register address and configuration from cfg bin*/
+-	r = goodix_get_reg_and_cfg(ts_dev, cfg_bin);
+-	if (!r) {
+-		ts_info("get reg and cfg from cfg_bin SUCCESS");
+-	} else {
++	for (retry = 0; retry < GOODIX_CFG_RETRY_TIMES; retry++) {
++		r = goodix_get_reg_and_cfg(ts_dev, cfg_bin);
++		if (!r)
++			break;
++		ts_err("get reg and cfg from cfg_bin FAILED, r:%d, try:%d",
++				r, retry + 1);
++		if (retry + 1 < GOODIX_CFG_RETRY_TIMES) {
++			goodix_hw_reset(ts_dev);
++			msleep(100);
++		}
++	}
++	if (r) {
+ 		if (r != -EBUS) {
+ 			ts_err("get reg and cfg from cfg_bin FAILED, update fw then retry");
+ 			goodix_modules.core_data = core_data;
+ 			goodix_modules.core_exit = false;
+ 			complete_all(&goodix_modules.core_comp);
+-			goto exit;
+ 		} else {
+ 			ts_err("get reg and cfg from cfg_bin FAILED, I2C com ERROR");
+-			goto exit;
+ 		}
++		goto exit;
+ 	}
++	ts_info("get reg and cfg from cfg_bin SUCCESS");
+ 	/*init i2c_set_doze_mode para*/
+ 	ts_dev->doze_mode_set_count = 0;
+ 	mutex_init(&ts_dev->doze_mode_lock);
+@@ -228,8 +239,17 @@
+ 	ts_info("proximity:0x%04x", ts_dev->reg.proximity);
+ 
+ 	/* initialize firmware */
+-	r = ts_dev->hw_ops->init(ts_dev);
+-	if (-EBUS == r)
++	for (retry = 0; retry < GOODIX_CFG_RETRY_TIMES; retry++) {
++		r = ts_dev->hw_ops->init(ts_dev);
++		if (!r)
++			break;
++		ts_err("hw init FAILED, r:%d, try:%d", r, retry + 1);
++		if (retry + 1 < GOODIX_CFG_RETRY_TIMES) {
++			goodix_hw_reset(ts_dev);
++			msleep(100);
++		}
++	}
++	if (r)
+ 		goto exit;
+ 
+ 	/* alloc/config/register input device */
+diff --git a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.c b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.c
+--- a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.c
++++ b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.c
+@@ -441,6 +441,14 @@
+ 		return -EINVAL;
+ 	if (en != 1)
+ 		return -EINVAL;
++#ifdef CONFIG_PINCTRL
++	if (core_data->pinctrl && core_data->pin_sta_active) {
++		int r = pinctrl_select_state(core_data->pinctrl,
++				core_data->pin_sta_active);
++		if (r < 0)
++			ts_err("Failed to select active pinstate, r:%d", r);
++	}
++#endif
+ 	if (ts_dev->hw_ops->reset)
+ 		ts_dev->hw_ops->reset(ts_dev);
+ 	return count;
+@@ -732,7 +740,7 @@
+ 		input_mt_slot(core_data->input_dev, i);
+ 		input_mt_report_slot_state(core_data->input_dev, type, 0);
+ 	}
+-	ts_err("enter:%s core_data->touch_id=%d\n", __func__, core_data->touch_id);
++	ts_err("enter:%s core_data->touch_id=%lu\n", __func__, core_data->touch_id);
+ 	core_data->sleep_finger = core_data->touch_id;
+ 	core_data->touch_id = 0;
+ 	input_sync(core_data->input_dev);
+@@ -1020,9 +1028,19 @@
+ 	ts_err("enter::%s\n", __func__);
+ 	if (core_data->power_on)
+ 		return 0;
++#ifdef CONFIG_PINCTRL
++	if (core_data->pinctrl && core_data->pin_sta_active) {
++		r = pinctrl_select_state(core_data->pinctrl,
++				core_data->pin_sta_active);
++		if (r < 0)
++			ts_err("Failed to select active pinstate, r:%d", r);
++	}
++#endif
+ 	gpio_direction_output(ts_bdata->vdd_gpio, 1);
+ 	gpio_direction_output(ts_bdata->avdd_gpio, 1);
+ 	core_data->power_on = 1;
++	if (ts_bdata->power_on_delay_us)
++		msleep(DIV_ROUND_UP(ts_bdata->power_on_delay_us, 1000));
+ 	return r;
+ }
+ 
+@@ -1054,30 +1072,33 @@
+ static int goodix_ts_pinctrl_init(struct goodix_ts_core *core_data)
+ {
+ 	int r = 0;
+-	int ret;
+ 
+ 	/* get pinctrl handler from of node */
+-	core_data->pinctrl = devm_pinctrl_get_select_default(core_data->ts_dev->dev);
+-if (IS_ERR(core_data->pinctrl)) {
+-   dev_err(core_data->ts_dev->dev, "Unable to get pinctrl\n");
+-   return PTR_ERR(core_data->pinctrl);
+-}
++	core_data->pinctrl = devm_pinctrl_get(core_data->ts_dev->dev);
++	if (IS_ERR(core_data->pinctrl)) {
++		r = PTR_ERR(core_data->pinctrl);
++		core_data->pinctrl = NULL;
++		dev_err(core_data->ts_dev->dev, "Unable to get pinctrl, r:%d\n", r);
++		return r;
++	}
+ 
+ 	/* active state */
+ 	core_data->pin_sta_active = pinctrl_lookup_state(core_data->pinctrl, PINCTRL_STATE_ACTIVE);
+ 	if (IS_ERR_OR_NULL(core_data->pin_sta_active)) {
+ 		r = PTR_ERR(core_data->pin_sta_active);
+-		ts_err("Failed to get pinctrl state:%s, r:%d", PINCTRL_STATE_ACTIVE, r);
++		core_data->pin_sta_active = NULL;
++		dev_err(core_data->ts_dev->dev, "Failed to get pinctrl state:%s, r:%d\n",
++				PINCTRL_STATE_ACTIVE, r);
+ 		goto exit_pinctrl_put;
+ 	}
+ 
+ 	/* suspend state */
+ 	core_data->pin_sta_suspend = pinctrl_lookup_state(core_data->pinctrl, PINCTRL_STATE_SUSPEND);
+-	ret = PTR_ERR(core_data->pin_sta_suspend);
+-if (ret) {	
+-		dev_err(core_data->ts_dev->dev, "Unable to get suspend pin state\n");
+-		ret = PTR_ERR(core_data->pin_sta_suspend);
+-		return ret;
++	if (IS_ERR_OR_NULL(core_data->pin_sta_suspend)) {
++		r = PTR_ERR(core_data->pin_sta_suspend);
++		core_data->pin_sta_suspend = NULL;
++		dev_err(core_data->ts_dev->dev, "Unable to get suspend pin state, r:%d\n", r);
++		goto exit_pinctrl_put;
+ 	}
+ 
+ 	return 0;
+@@ -2370,6 +2391,23 @@
+ 	i2c_set_clientdata(client, core_data);
+ 	core_data->cfg_group_parsed = false;
+ 
++#ifdef CONFIG_PINCTRL
++	/* Pinctrl handle is optional; defer only if provider is not ready. */
++	r = goodix_ts_pinctrl_init(core_data);
++	if (r == -EPROBE_DEFER) {
++		pr_err("goodix_ts_pinctrl_init defer\n");
++		goto out;
++	}
++	if (!r && core_data->pinctrl) {
++		r = pinctrl_select_state(core_data->pinctrl, core_data->pin_sta_active);
++		if (r < 0)
++			ts_err("Failed to select active pinstate, r:%d", r);
++		r = 0;
++	} else {
++		r = 0;
++	}
++#endif
++
+ 	r = goodix_ts_power_init(core_data);
+ 	if (r < 0) {
+ 		pr_err("goodix_ts_power_init fail\n");
+@@ -2381,16 +2419,6 @@
+ 		pr_err("goodix_ts_power_on fail\n");
+ 		goto out;
+ 	}
+-
+-#ifdef CONFIG_PINCTRL
+-	/* Pinctrl handle is optional. */
+-	r = goodix_ts_pinctrl_init(core_data);
+-	if (!r && core_data->pinctrl) {
+-		r = pinctrl_select_state(core_data->pinctrl, core_data->pin_sta_active);
+-		if (r < 0)
+-			ts_err("Failed to select active pinstate, r:%d", r);
+-	}
+-#endif
+ 
+ 	/* get GPIO resource */
+ 	r = goodix_ts_gpio_setup(core_data);
+diff --git a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.h b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.h
+--- a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.h
++++ b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.h
+@@ -703,7 +703,7 @@
+ 
+ /* log macro */
+ #define ts_info(fmt, arg...)	((void)0)
+-#define	ts_err(fmt, arg...)	((void)0)
++#define	ts_err(fmt, arg...)	pr_err("goodix: " fmt, ##arg)
+ #define boot_log(fmt, arg...)	g_info(fmt, ##arg)
+ #ifdef CONFIG_GOODIX_DEBUG
+ #define ts_debug(fmt, arg...)	((void)0)

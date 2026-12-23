@@ -54,7 +54,11 @@
 | S34 | [Xiaomi_Kernel_OpenSource, raphael-p-oss](https://github.com/MiCode/Xiaomi_Kernel_OpenSource/tree/663db50e195a8a54c8565ac4ab0c6d9ba7d80db0), [GengWei1997/firmware-xiaomi-raphael](https://github.com/GengWei1997/firmware-xiaomi-raphael/tree/137fd064), [dabao1955/pmos_firmware_xiaomi_raphael](https://github.com/dabao1955/pmos_firmware_xiaomi_raphael/tree/cf9d303a) | Публичные альтернативы cfg для сравнения, **не использованы**: OSS `.ihex` декодируется в 1730 байт SHA256 `35f340a82045519f58372bb3d441173c496128e01b7d43faea753d6a53602992` (совпадает с GengWei1997), отличается от стокового 33 байтами; dabao1955 — 1830 байт SHA256 `a5d7ab4a4e732aa643a6abc8c2d6735ee632d89caf0f5d75f7951c635bedc6a6`, происхождение не подтверждено (`pmaports` `firmware-xiaomi-raphael` тянет именно его). Используется стоковый `fb5747…` | commit `663db50e195a8a54c8565ac4ab0c6d9ba7d80db0`, `137fd064…`, `cf9d303a…`; проверено 2026-12-23 | GPL-2.0 (OSS), лицензии остальных не проверялись |
 
 | S35 | [SMB5 v4 1/2](https://lkml.iu.edu/2608.2/07900.html), [SMB5 v4 2/2](https://lkml.iu.edu/2608.2/07902.html) (Robin Snyders / Casey Connolly) | Upstream-серия SMB5: убраны записи Type-C/VBUS из SMB5 init, порядок USBIN probe, ICL 500 мА, `ICL_STATUS` SMB5 `0x108`, без `*16`, шаги float/fast, charge status. Локально применяется как `kernel/patches/0003-qcom-smbx-backport-smb5-upstream.patch`; на 2026-12-23 в mainline `linux` master SMB5 ещё нет | v4 — август 2026 (проверено 2026-12-23); v3 — 2026-08-13; v2 — 2026-08-12 | публичный архив; патчи для Linux — GPL-2.0 |
-| S36 | Регистры SMB5 и локальный патч `kernel/patches/0004-qcom-smbx-smb5-usbin-fixes.patch` | `USBIN_LOAD_CFG 0x65→0x365` (запись шла в `0x1065`) и явный сброс `SUSPEND_ON_COLLAPSE_USBIN_BIT` (bit7) в маске AICL-опций: на test5/test6 `110b=52`, `1380=d4`, на test7 `110b=95`, `1380=54`, зарядка пошла. Патч локальный, в upstream не входит; применяется поверх S35 | дата 2026-12-23, проверено регистрами test5–test7 | собственные наблюдения; производный от Linux GPL-2.0 |
+| S36 | Регистры SMB5 и локальный патч `kernel/patches/0004-qcom-smbx-smb5-usbin-fixes.patch` | `USBIN_LOAD_CFG 0x65→0x365` (запись шла в `0x1065`) и явный сброс `SUSPEND_ON_COLLAPSE_USBIN_BIT` (bit7) в маске AICL-опций: на test5/test6 `110b=52`, `1380=d4`, на test7 `110b=95`, `1380=54`, зарядка пошла; далее подтверждена на длительном окне с хабом (capacity 53→55). Патч локальный, в upstream не входит; применяется поверх S35 | дата 2026-12-23, проверено регистрами test5–test7 и `diagnostics-charge-hub/` | собственные наблюдения; производный от Linux GPL-2.0 |
+| S37 | Локальный патч `kernel/patches/0005-goodix-ts-stability.patch` | Goodix GT9886: `pmx_ts_active` вместо `default`, `msleep(300)` в power-on, 3 retry cfg/hw init, `ts_err` → `pr_err`, фикс формата `ts_err`. Ядро `Image-goodix` SHA256 `99e2e85d57c4e927242e1c55e0fbb1dfff9f299ad970bf9d3c4404b49cb927ad`; test8 A — холодный touch fail (`r:-22`, doze disable FAILED). В upstream не отправлялся | 2026-12-23; проверено `coldstart8/A/08-touch.txt` | собственные наблюдения; производный от Linux GPL-2.0 |
+| S38 | Локальный патч `kernel/patches/0006-goodix-ts-power-sequence.patch` | Goodix GT9886: `devm_gpio_request` для 54/98/100/122, reset low при включении rail, `vdd`→`avdd` 10/5 мс, 300 мс power-on, reset 10 мс low → 100 мс high, power-off settle, retry через power-cycle, проверка rc doze. Ядро `Image-goodix2` SHA256 `b175fd34d20e78c99dfc43606c5504208f4086ecad211208797899d271226187`; test9 A fail, test10 A ok (с DTB S40), test10 B fail. В upstream не отправлялся | 2026-12-23; проверено `coldstart9/A/08-touch.txt`, `coldstart10/A`, `coldstart10/B/08-touch.txt` | собственные наблюдения; производный от Linux GPL-2.0 |
+| S39 | Локальный патч `kernel/patches/0007-goodix-ts-robust-init.patch` | Goodix GT9886: паузы 50/20/50 мс, reset 20/300 мс, retry 6 с backoff 200–1000 мс, опрос PID 10×50 мс. Ядро `Image-goodix3` SHA256 `4c68e883bda2a20706d1697dfce2aa429bf3e0453e4eea4031b6163995da4b03`; test11 A — холодный touch fail (`IC not ready after 10 polls (500 ms)` ×6, `r:-11`, doze disable FAILED, gpio122 low); проблему не вылечил. В upstream не отправлялся | 2026-12-23; проверено `coldstart11/A/08-touch.txt` | собственные наблюдения; производный от Linux GPL-2.0 |
+| S40 | Оверлей `&tp_active` в [kernel/raphael-p0.dts](../kernel/raphael-p0.dts) | `pins = "gpio122", "gpio54", "gpio98", "gpio100";` — исправляет mux 98/100 (test9: `UNCLAIMED`; test10 A: pin 54/98/100/122 → `0-005d`), DTB SHA256 `798f59e3a71c96259351ef4a26b6bd870b2f442dc1c263d40a283596a4f4d3e6` (test10/test11). Локальное изменение DTS, в upstream не отправлялось | 2026-12-23; проверено `coldstart9/A/08-touch.txt:99-105`, `coldstart10/A/08-touch.txt` | собственные наблюдения; DTS — BSD-3-Clause/GPL-2.0 |
 
 Примечание к S01: шаблон `Infobox device` не признаёт значение
 `category=archived`, поэтому страница попадает в `Pages with invalid category`,
@@ -99,8 +103,16 @@ oldid/дата обращения, а не SHA256. Перед следующим
   публичные альтернативы cfg (S34) не использованы. Логи циклов test2–test7 —
   `artifacts/stage8/diagnostics-test2|test3|test4|test5|test5b|test6|test7/`.
   Root cause зарядки установлен: backport S35 (0003) и локальный S36 (0004);
-  на test7 зарядка пошла (`ONLINE=1`, `Charging`, ~153 мА), рост capacity
-  ещё не подтверждён.
+  на test7 зарядка пошла (`ONLINE=1`, `Charging`, ~153 мА), а окно с
+  хабом подтвердило штатную зарядку (capacity 53→55, ток до 652 мА на
+  charger psy) — статус `pass`. Локальные патчи Goodix S37–S39 и DTS
+  `&tp_active` S40 проверены на test8–test11: test10 A поднял touch, но
+  холодный старт остаётся нестабильным (test8 A, test9 A, test10 B,
+  test11 A — fail); физическое касание подтверждено на test7 warm
+  (2168 событий `event3`, `diagnostics-touch/`). 30-минутный smoke
+  (`diagnostics-smoke7/`) пройден без thermal trip/panic/watchdog,
+  возврат 23 с и 4/4 SHA. Статусы: загрузка/память/USB/SSH/зарядка/
+  thermal — `pass`, экран и touchscreen — `partial`.
 - Статусы железа в [hardware-support.md](hardware-support.md) — пересказ WIP
   wiki, а не результаты наших тестов.
 

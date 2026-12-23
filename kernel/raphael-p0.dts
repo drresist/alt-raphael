@@ -71,6 +71,9 @@
 	status = "okay";
 	goodix@5d { status = "okay"; };
 };
+&tp_active {
+	pins = "gpio122", "gpio54", "gpio98", "gpio100";
+};
 &sound { status = "disabled"; };
 &pm8150b_fg {
 	status = "okay";

@@ -1,6 +1,6 @@
 # Ядро и Device Tree raphael
 
-Дата проверки: 2026-12-22. Статус этапа 4: критерий выхода для сборки
+Дата проверки: 2026-12-22 (дополнено 2026-12-23). Статус этапа 4: критерий выхода для сборки
 выполнен. Это результат сборки, а не доказательство загрузки на телефоне.
 На устройстве собранные ядро и DTB ещё не запускались.
 
@@ -106,6 +106,24 @@ STAGE4_OUT=~/raphael/kbuild JOBS=4 \
 применяются последовательно, проверено `cmp`. Собранное с ними ядро
 `Image-smb7` получило зарядку на устройстве (`ONLINE=1`, `Charging`,
 ток ~153 мА). Подробности и логи — в
+[reports/stage-8.md](reports/stage-8.md).
+
+Для холодного старта Goodix добавлены локальные патчи
+`0005-goodix-ts-stability.patch` (pinctrl `pmx_ts_active`, `msleep(300)`
+в power-on, 3 retry cfg/hw init, `ts_err` → `pr_err`),
+`0006-goodix-ts-power-sequence.patch` (request GPIO 54/98/100/122 через
+`devm_gpio_request`, последовательность reset/rail с паузами 10/5 мс и
+300 мс, power-off settle, retry через power-cycle, проверка rc doze) и
+`0007-goodix-ts-robust-init.patch` (паузы 50/20/50 мс, reset 20/300 мс,
+retry 6 с backoff 200–1000 мс, опрос PID 10×50 мс). В
+`kernel/raphael-p0.dts` добавлен оверлей
+`&tp_active { pins = "gpio122", "gpio54", "gpio98", "gpio100"; };`
+(DTB `798f59e3…`; ядра `Image-goodix`/`goodix2`/`goodix3`). Результат
+смешанный: test10 A (0006 + DTB `tp_active`) поднял touch, но test8 A,
+test9 A, test10 B и test11 A падают на холодном старте (`IC not ready`,
+`r:-11`, doze disable FAILED, `gpio122` low); причина не установлена,
+патчи локальные (в upstream не отправлялись) и оставлены как
+диагностический вклад. Подробности — в
 [reports/stage-8.md](reports/stage-8.md).
 
 Компиляция дала 16 предупреждений, все в downstream-коде Goodix и

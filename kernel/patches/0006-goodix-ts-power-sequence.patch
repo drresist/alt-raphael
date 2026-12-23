@@ -1,0 +1,242 @@
+Goodix GT9886 power/reset GPIO sequencing for cold boot:
+- request vdd/avdd/reset/irq GPIOs via devm_gpio_request_one before any
+  direction_output so pinctrl-msm muxes TLMM pins 98/100/54/122
+- keep reset low while powering rails: vdd/avdd low settle, vdd on,
+  vdd->avdd delay, DTS power-on delay; reset pulse 10 ms low / 100 ms high
+- honor DTS power-off delay and assert reset before removing rails
+- retry full power cycle (off/on/reset) on cfg read and hw init failures
+- doze mode disable: initialize r_data and stop polling on i2c errors
+
+Source tree: downstream 6.16.9 with 0003/0004/0005 applied.
+
+--- a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.c
++++ b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_core.c
+@@ -65,6 +65,10 @@
+ #define GOOIDX_INPUT_PHYS						"goodix_ts/input0"
+ #define PINCTRL_STATE_ACTIVE					"pmx_ts_active"
+ #define PINCTRL_STATE_SUSPEND					"pmx_ts_suspend"
++/* Power sequencing delays (DTS supplies power-on/off delay in us). */
++#define GOODIX_POWER_RAIL_SETTLE_MS		10	/* both rails low before power-on */
++#define GOODIX_VDD_TO_AVDD_MS			5	/* vdd stable before avdd */
++#define GOODIX_POWER_OFF_SETTLE_MS		10	/* fallback if DTS has no off delay */
+ extern int goodix_start_cfg_bin(struct goodix_ts_core *ts_core);
+ extern int goodix_i2c_write(struct goodix_ts_device *dev, unsigned int reg, unsigned char *data, unsigned int len);
+ 
+@@ -1010,7 +1014,6 @@
+ 	ts_bdata = board_data(core_data);
+ 
+ 	gpio_direction_output(ts_bdata->reset_gpio, 0);
+-	gpio_direction_output(ts_bdata->irq_gpio, 1);
+ 
+ 	return 0;
+ }
+@@ -1036,7 +1039,13 @@
+ 			ts_err("Failed to select active pinstate, r:%d", r);
+ 	}
+ #endif
++	/* Keep reset asserted while powering the rails. */
++	gpio_direction_output(ts_bdata->reset_gpio, 0);
++	gpio_direction_output(ts_bdata->vdd_gpio, 0);
++	gpio_direction_output(ts_bdata->avdd_gpio, 0);
++	msleep(GOODIX_POWER_RAIL_SETTLE_MS);
+ 	gpio_direction_output(ts_bdata->vdd_gpio, 1);
++	msleep(GOODIX_VDD_TO_AVDD_MS);
+ 	gpio_direction_output(ts_bdata->avdd_gpio, 1);
+ 	core_data->power_on = 1;
+ 	if (ts_bdata->power_on_delay_us)
+@@ -1057,9 +1066,15 @@
+ 	ts_info("Device power off");
+ 	if (!core_data->power_on)
+ 		return 0;
++	/* Assert reset before removing power, then let the rails settle. */
++	gpio_direction_output(ts_bdata->reset_gpio, 0);
+ 	gpio_direction_output(ts_bdata->vdd_gpio, 0);
+ 	gpio_direction_output(ts_bdata->avdd_gpio, 0);
+ 	core_data->power_on = 0;
++	if (ts_bdata->power_off_delay_us)
++		msleep(DIV_ROUND_UP(ts_bdata->power_off_delay_us, 1000));
++	else
++		msleep(GOODIX_POWER_OFF_SETTLE_MS);
+ 	return r;
+ }
+ 
+@@ -1123,15 +1138,37 @@
+ 	struct goodix_ts_board_data *ts_bdata = board_data(core_data);
+ 	int r = 0;
+ 
+-	ts_info("GPIO setup,reset-gpio:%d, irq-gpio:%d",
++	ts_info("GPIO setup,vdd-gpio:%d, avdd-gpio:%d, reset-gpio:%d, irq-gpio:%d",
++		ts_bdata->vdd_gpio, ts_bdata->avdd_gpio,
+ 		ts_bdata->reset_gpio, ts_bdata->irq_gpio);
+ 	/*
+ 	 * after kenerl3.13, gpio_ api is deprecated, new
+ 	 * driver should use gpiod_ api.
++	 * Request all lines before any direction_output(): pinctrl-msm only
++	 * muxes a TLMM pin once it is requested through gpiolib.
++	 * Keep reset and both rails low, and irq as input.
+ 	 */
+ 	r = devm_gpio_request_one(&core_data->pdev->dev,
++			ts_bdata->vdd_gpio,
++			GPIOF_OUT_INIT_LOW,
++			"ts_vdd_gpio");
++	if (r < 0) {
++		ts_err("Failed to request vdd gpio, r:%d", r);
++		return r;
++	}
++
++	r = devm_gpio_request_one(&core_data->pdev->dev,
++			ts_bdata->avdd_gpio,
++			GPIOF_OUT_INIT_LOW,
++			"ts_avdd_gpio");
++	if (r < 0) {
++		ts_err("Failed to request avdd gpio, r:%d", r);
++		return r;
++	}
++
++	r = devm_gpio_request_one(&core_data->pdev->dev,
+ 			ts_bdata->reset_gpio,
+-			GPIOF_OUT_INIT_HIGH,
++			GPIOF_OUT_INIT_LOW,
+ 			"ts_reset_gpio");
+ 	if (r < 0) {
+ 		ts_err("Failed to request reset gpio, r:%d", r);
+@@ -2408,6 +2445,13 @@
+ 	}
+ #endif
+ 
++	/* get GPIO resource before any direction_output() */
++	r = goodix_ts_gpio_setup(core_data);
++	if (r < 0) {
++		pr_err("goodix_ts_gpio_setup fail\n");
++		goto out;
++	}
++
+ 	r = goodix_ts_power_init(core_data);
+ 	if (r < 0) {
+ 		pr_err("goodix_ts_power_init fail\n");
+@@ -2419,13 +2463,6 @@
+ 		pr_err("goodix_ts_power_on fail\n");
+ 		goto out;
+ 	}
+-
+-	/* get GPIO resource */
+-	r = goodix_ts_gpio_setup(core_data);
+-	if (r < 0) {
+-		pr_err("goodix_ts_gpio_setup fail\n");
+-		goto out;
+-	}
+ 	/*init lock to protect suspend_stat*/
+ 	mutex_init(&core_data->work_stat);
+ 	mutex_init(&ts_device->report_mutex);
+--- a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_i2c.c
++++ b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_ts_i2c.c
+@@ -80,6 +80,10 @@
+ #define TS_DOZE_CLOSE_OK_DATA			0xBB
+ #define TS_DOZE_ENABLE_DATA				0xCC
+ #define	TS_CMD_REG_READY				0xFF
++
++/* Hardware reset timing for cold boot */
++#define TS_RESET_LOW_MS					10	/* reset pulse low time */
++#define TS_RESET_HIGH_MS				100	/* boot wait after reset release */
+ 
+ #ifdef CONFIG_OF
+ int pre_event;
+@@ -523,7 +527,7 @@
+ {
+ 	int result = -EINVAL;
+ 	int i;
+-	u8 w_data, r_data;
++	u8 w_data, r_data = 0;
+ 
+ 	if (dev->ic_type != IC_TYPE_NORMANDY)
+ 		return 0;
+@@ -553,16 +557,30 @@
+ 		dev->doze_mode_set_count++;
+ 		if (dev->doze_mode_set_count == 1) {
+ 			w_data = TS_DOZE_DISABLE_DATA;
+-			goodix_i2c_write_trans(dev, TS_REG_DOZE_CTRL, &w_data, 1);
++			result = goodix_i2c_write_trans(dev, TS_REG_DOZE_CTRL, &w_data, 1);
++			if (result < 0) {
++				ts_err("doze mode disable write FAILED, r:%d", result);
++				goto exit;
++			}
+ 			usleep_range(1000, 1100);
+ 			for (i = 0; i < TS_DOZE_DISABLE_RETRY_TIMES; i++) {
+-				goodix_i2c_read_trans(dev, TS_REG_DOZE_STAT, &r_data, 1);
++				r_data = 0;
++				result = goodix_i2c_read_trans(dev, TS_REG_DOZE_STAT, &r_data, 1);
++				if (result < 0) {
++					ts_err("doze mode disable read FAILED, r:%d, try:%d",
++							result, i + 1);
++					goto exit;
++				}
+ 				if (r_data == TS_DOZE_CLOSE_OK_DATA) {
+ 					result = 0;
+ 					goto exit;
+ 				} else if (r_data != 0xAA) {
+ 					w_data = TS_DOZE_DISABLE_DATA;
+-					goodix_i2c_write_trans(dev, TS_REG_DOZE_CTRL, &w_data, 1);
++					result = goodix_i2c_write_trans(dev, TS_REG_DOZE_CTRL, &w_data, 1);
++					if (result < 0) {
++						ts_err("doze mode disable write FAILED, r:%d", result);
++						goto exit;
++					}
+ 				}
+ 				usleep_range(10000, 10100);
+ 			}
+@@ -1477,9 +1495,9 @@
+ 		//gpio_direction_output(dev->board_data->reset_gpio, 1);
+ 		//msleep(10);
+ 		gpio_direction_output(dev->board_data->reset_gpio, 0);
+-		udelay(2000);
++		msleep(TS_RESET_LOW_MS);
+ 		gpio_direction_output(dev->board_data->reset_gpio, 1);
+-		msleep(100);
++		msleep(TS_RESET_HIGH_MS);
+ 	} else if (dev->ic_type == IC_TYPE_NANJING) {
+ 		ts_info("nanjing reset");
+ 
+--- a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_cfg_bin.c
++++ b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_cfg_bin.c
+@@ -8,6 +8,15 @@
+ extern int goodix_hw_reset(struct goodix_ts_device *dev);
+ extern struct goodix_module goodix_modules;
+ 
++/* Full power cycle so a cold-boot IC answers with valid config data. */
++static void goodix_cfg_power_cycle(struct goodix_ts_core *core_data)
++{
++	goodix_ts_power_off(core_data);
++	goodix_ts_power_on(core_data);
++	goodix_hw_reset(core_data->ts_dev);
++	msleep(100);
++}
++
+ int goodix_start_cfg_bin(struct goodix_ts_core *ts_core)
+ {
+ 	struct task_struct *cfg_bin_thrd;
+@@ -203,10 +212,8 @@
+ 			break;
+ 		ts_err("get reg and cfg from cfg_bin FAILED, r:%d, try:%d",
+ 				r, retry + 1);
+-		if (retry + 1 < GOODIX_CFG_RETRY_TIMES) {
+-			goodix_hw_reset(ts_dev);
+-			msleep(100);
+-		}
++		if (retry + 1 < GOODIX_CFG_RETRY_TIMES)
++			goodix_cfg_power_cycle(core_data);
+ 	}
+ 	if (r) {
+ 		if (r != -EBUS) {
+@@ -244,10 +251,8 @@
+ 		if (!r)
+ 			break;
+ 		ts_err("hw init FAILED, r:%d, try:%d", r, retry + 1);
+-		if (retry + 1 < GOODIX_CFG_RETRY_TIMES) {
+-			goodix_hw_reset(ts_dev);
+-			msleep(100);
+-		}
++		if (retry + 1 < GOODIX_CFG_RETRY_TIMES)
++			goodix_cfg_power_cycle(core_data);
+ 	}
+ 	if (r)
+ 		goto exit;
