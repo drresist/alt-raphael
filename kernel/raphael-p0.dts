@@ -3,6 +3,7 @@
  * with UFS, MDSS/panel, Goodix touch, charger and fuel gauge enabled.
  * Wi-Fi, remote processors, UART13, GPU/GMU, sound and flash stay off.
  */
+#include <dt-bindings/usb/pd.h>
 #include "sm8150-xiaomi-raphael.dts"
 
 / {
@@ -71,6 +72,29 @@
 	goodix@5d { status = "okay"; };
 };
 &sound { status = "disabled"; };
-&pm8150b_fg { status = "okay"; };
-&pm8150b_charger { status = "okay"; };
+&pm8150b_fg {
+	status = "okay";
+	power-supplies = <&pm8150b_charger>;
+};
+&pm8150b_charger {
+	status = "okay";
+	monitored-battery = <&battery>;
+};
+&pm8150b_vbus { status = "okay"; };
+&pm8150b_typec {
+	vdd-pdphy-supply = <&vreg_l2a_3p1>;
+	status = "okay";
+
+	connector {
+		compatible = "usb-c-connector";
+
+		power-role = "sink";
+		data-role = "device";
+		self-powered;
+
+		op-sink-microwatt = <10000000>;
+
+		sink-pdos = <PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)>;
+	};
+};
 &pm8150l_flash { status = "disabled"; };

@@ -1,8 +1,9 @@
 # Журнал источников и снимок версий
 
-Снимок от 2026-12-22. Это живой журнал: перед использованием факта нужно
-проверить, не изменился ли источник, и обновить строку. В таблице фиксируются
-именно те ревизии/коммиты, на которые опирались решения.
+Снимок от 2026-12-22, дополнен 2026-12-23. Это живой журнал: перед
+использованием факта нужно проверить, не изменился ли источник, и
+обновить строку. В таблице фиксируются именно те ревизии/коммиты, на
+которые опирались решения.
 
 ## Как пополнять
 
@@ -48,6 +49,9 @@
 | S29 | [omaxiaomi9t](https://github.com/drresist/omaxiaomi9t) | Локальный Git-объект, `device/raphael/{NOTES,BUILD}.md`, baseline.txt, boot.py, image.py, shim.S и профиль UDC. Локальные out/stock, out/raphael-udc и out/trials/udc, доступность SHA на сервере не предполагается | 502241359027a11fd5a020a2d6d5809f8b61a11e, 2026-12-22 | shim MIT, конфигурации GPL-2.0-only, заводские данные отдельно |
 | S30 | [AOSP init](https://android.googlesource.com/platform/system/core/+/f269312466621dcb636225fc4c80eb636649a3ee/init/builtins.cpp) | Путь запроса recovery при ошибке enablefilecrypto, причина ошибки не установлена | f269312466621dcb636225fc4c80eb636649a3ee, проверено 2026-12-22 | Apache-2.0 |
 | S31 | [Обезличенный отчёт](reports/stage-3.md), [диагностика](../scripts/device_info.py) | Прямые измерения OrangeFox, fastboot, CDC ACM и возврат. Суммы логов в отчёте | 2026-12-22 18:02–18:04 UTC | собственные наблюдения |
+| S32 | Стоковый `images/boot.img` из Fastboot TGZ V12.5.6.0.RFKCNXM (S24), [TGZ](https://bn.d.miui.com/V12.5.6.0.RFKCNXM/raphael_images_V12.5.6.0.RFKCNXM_20211025.0000.00_11.0_cn_b9074ff524.tgz) | Встроенный `goodix_gt9886_cfg_f11.bin` (в `/vendor/firmware` его нет): boot v1, page 4096, kernel_size 43958745, ramdisk_size 0, `UNCOMPRESSED_IMG`; cfg на offset 25629332 (file offset 25633428), 1730 байт, checksum `0xc7`, 2 пакета `normandy` `cfg_type=1` `pid=9886` `sensor_id=1/0` по 855 байт. SHA256 boot `a7577d1df492027894a96c27c03331d0d8b73b20c518709f1fead0023c396ca6`, cfg `fb574709bfab642c134bcaa9c76edd3b01b91a5daeef90f04a5c730d09f057c7`. Извлечение: `artifacts/stage8/tools/extract_stock_cfg.py` (детерминировано 2×) → `artifacts/stage8/firmware/goodix_gt9886_cfg_f11.bin` | TGZ SHA256 `06a6fcf463ce598adfe45a7f7c743bf28bf3b71eeb5e1c9a22aeec0f00c7d0f9`; проверено 2026-12-23 | проприетарные компоненты, локально |
+| S33 | Тот же стоковый `images/boot.img` (S32) | Appended FDT #0 (499823 байта) — factory `base-0.dtb` для SM8150 v2, SHA256 `2a1ec87b98bf1c63f6f0a0fc3c5755b5503a701fb3b69184613069bb06d58db4`; восстановлен в `artifacts/stage8/firmware/base-0.dtb` (ранее в Git/на диске не хранился) | проверено 2026-12-23 | проприетарные компоненты, локально |
+| S34 | [Xiaomi_Kernel_OpenSource, raphael-p-oss](https://github.com/MiCode/Xiaomi_Kernel_OpenSource/tree/663db50e195a8a54c8565ac4ab0c6d9ba7d80db0), [GengWei1997/firmware-xiaomi-raphael](https://github.com/GengWei1997/firmware-xiaomi-raphael/tree/137fd064), [dabao1955/pmos_firmware_xiaomi_raphael](https://github.com/dabao1955/pmos_firmware_xiaomi_raphael/tree/cf9d303a) | Публичные альтернативы cfg для сравнения, **не использованы**: OSS `.ihex` декодируется в 1730 байт SHA256 `35f340a82045519f58372bb3d441173c496128e01b7d43faea753d6a53602992` (совпадает с GengWei1997), отличается от стокового 33 байтами; dabao1955 — 1830 байт SHA256 `a5d7ab4a4e732aa643a6abc8c2d6735ee632d89caf0f5d75f7951c635bedc6a6`, происхождение не подтверждено (`pmaports` `firmware-xiaomi-raphael` тянет именно его). Используется стоковый `fb5747…` | commit `663db50e195a8a54c8565ac4ab0c6d9ba7d80db0`, `137fd064…`, `cf9d303a…`; проверено 2026-12-23 | GPL-2.0 (OSS), лицензии остальных не проверялись |
 
 Примечание к S01: шаблон `Infobox device` не признаёт значение
 `category=archived`, поэтому страница попадает в `Pages with invalid category`,
@@ -86,6 +90,11 @@ oldid/дата обращения, а не SHA256. Перед следующим
   дошёл до multi-user в QEMU/HVF; список пакетов совпал с этапом 1.
 - На этапе 6 собран `boot.img` v1 по проверенным адресам raphael; shim
   и OMR1 проверены локально и в QEMU, на устройстве не запускались.
+- На этапе 8 (2026-12-23) provenance `goodix_gt9886_cfg_f11.bin`
+  подтверждён по стоковому `boot.img` V12.5.6.0.RFKCNXM (SHA `fb5747…`),
+  factory `base-0.dtb` восстановлен из его appended FDT #0 (SHA `2a1ec87b…`);
+  публичные альтернативы cfg (S34) не использованы. Логи циклов test2–test4 —
+  `artifacts/stage8/diagnostics-test2|test3|test4/`.
 - Статусы железа в [hardware-support.md](hardware-support.md) — пересказ WIP
   wiki, а не результаты наших тестов.
 

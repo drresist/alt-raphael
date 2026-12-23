@@ -88,6 +88,30 @@ proc и sysfs. Для возврата владелец удерживает п�
 scripts/device-info.sh adb --verify-backup "$BACKUP"
 ```
 
+### Проверенный программный возврат (2026-12-23)
+
+2026-12-23 01:36:38 MSK из работающей ALT (временная P0 RAM-загрузка
+test1, `layout_variant=p0`) обычный `reboot` через serial-консоль
+`/dev/cu.usbmodemaltraphael1` вернул устройство сразу в OrangeFox
+R11.1_4 без fastboot: USB исчез в 01:36:41, в 01:37:35 MSK (~57 с)
+появился adb recovery (`raphael`, `unlocked`,
+`verifiedbootstate=orange`, `hwc=GLOBAL`). Записей в разделы, wipe,
+flash/erase и выбора System не было; все четыре SHA256 (`boot`, `dtbo`,
+`vbmeta`, `recovery`) совпали с эталоном. Лог —
+`artifacts/stage8/reboot-return-test1.log`; сверка —
+`artifacts/stage8/recovery-after-test1.json`; отчёт —
+[stage-8.md](reports/stage-8.md).
+
+Это наблюдение на одном экземпляре и одном образе test1: механизм
+возврата не установлен. Возврат подтверждён также после test2 (24 с,
+`artifacts/stage8/reboot-return-test2.log`,
+`artifacts/stage8/recovery-after-test2.json`) и после test3/test4
+(`artifacts/stage8/recovery-after-test3.json`,
+`recovery-after-test4.json`; все четыре SHA256 совпали, отдельного лога
+времени для test3/test4 нет). После каждого цикла обязательно сверять все
+четыре SHA256 по процедуре выше. Ручной возврат кнопками остаётся
+fallback; при `inactive` `en7` на Mac использовать serial-консоль.
+
 ## Отказы
 
 - Если связь потеряна, проверить физический порт и режим. Не повторять
