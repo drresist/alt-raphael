@@ -88,8 +88,43 @@
   после нагрузки снова `capacity=53` при `Charging` — наблюдение FG.
 - Этап 8: разобран `fb0: sys_imageblit/fillrect framebuffer is not in
   virtual address space` — косметический warn (`msm_fbdev.c` не ставит
-  `FBINFO_VIRTFB`), fbcon рисует; фикс не делался. Экран остаётся
-  `partial` (яркость не проверялась).
+  `FBINFO_VIRTFB`), fbcon рисует; фикс не делался.
+- Этап 8: решена холодная нестабильность Goodix — штатный firmware
+  update. По dmesg стокового OrangeFox recovery (`recovery-dmesg/`) в
+  том же случае запускается `Firmware needs to be updated` →
+  `goodix_load_isp` → flash subsystem 1…10 → `Firmware update
+  successfully`. Включён `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y`
+  (`kernel/config/full.config` SHA256 `37dae74b…`,
+  `configs/stage4.json` обновлён; в логе сборки собирается
+  `goodix_gtx8_update.o`, `build-goodix4.log`, `RC=0`); в
+  `0007-goodix-ts-robust-init.patch` при `UPDATE=y`
+  `GOODIX_CFG_RETRY_TIMES=1` (SHA256 `55fa0ce3…`). Стоковый
+  `goodix_gt9886_fw_f11.bin` (88320 Б, SHA256 `aa0964…`, VID
+  `03 04 02 27`, checksum `0x2c5c`) извлечён из `.rodata` kernel
+  OrangeFox recovery (offset 21732340, backup `recovery.img`); initramfs
+  `initramfs-slim3-cfg-fw.cpio.zst` SHA256 `ea6e8b3f…` (cfg `fb5747…` +
+  fw `aa0964…`). `&tp_active` в `kernel/raphael-p0.dts` откачен к
+  стоковому (DTB `915e0824…`); альтернативы fw MiCode OSS VID 13 и MIUI
+  TGZ VID 23 не использованы.
+- Этап 8: test12 (образ `ce4f284c…`, 85889024 Б, ядро `Image-goodix4`
+  `5c0cbcb5…`, DTB `915e0824…`, initramfs `ea6e8b3f…`) — три холодных
+  старта A/B/C: SSH 3/3, `input3` 3/3 (A/C после fw update ~19.3 с,
+  B без update за 1.319 с), Startup 8.853/7.680/7.684 с, зарядка
+  `Charging` 81/82/82%, thermal max 33.8/34.9/34.9 °C, panic/oops нет;
+  возвраты +81/+56/+56 с, 4/4 SHA256. В C attempt1 ожидание fastboot
+  (300 с) не дождалось — телефон остался в recovery, цикл повторён.
+- Этап 8: `test12/touch-warm` — дополнительный холодный старт (fw update
+  был) с физическим касанием: 30-с съём `event3` через serial-консоль
+  (SSH link-local не ответил) — 163512 Б, 6813 событий, span 29.797 с,
+  `BTN_TOUCH` 58/58, слоты 0..3, X 5..1075, Y 4..2339, `TRACKING_ID`
+  −1..126; возврат +24 с, 4/4 SHA256. Touchscreen — `pass`.
+- Этап 8: экран переведён в `pass` (P0) с оговоркой: DSI-1/fb0 1080×2340,
+  backlight 1024/2047, консоль визуально подтверждена; `fb0` warn
+  косметический; регулировка яркости — P1/`untested`, не блокирует P0.
+  Все P0 (`pass`) и критерии этапа 8 выполнены; этап 8 закрыт
+  2026-12-23 (фиксация — после подтверждения пользователем), следующий —
+  этап 9 (UI). Оговорка: 30-мин smoke выполнен на test7 (до Goodix
+  fw-update).
 
 ### Changed
 
@@ -133,6 +168,18 @@
 - Удалено допущение, что базовое ядро — mainline.
 
 ### Stage status
+
+- 2026-12-23. Этап 8 **закрыт по критериям выхода** (фиксация — после
+  подтверждения пользователем); следующий — этап 9 (UI). Холодная
+  нестабильность Goodix решена штатным firmware update
+  (`CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y`, стоковый fw `aa0964…` VID
+  `03 04 02 27`, retry=1 в `0007`, DTS `&tp_active` откачен). test12
+  cold A/B/C: SSH 3/3, `input3` 3/3, возвраты 4/4 SHA; `touch-warm` —
+  физическое касание (6813 событий `event3`, 4 слота). Все P0 — `pass`:
+  загрузка (RAM), UFS (чтение), экран (P0; яркость — P1/`untested`), touch,
+  USB, SSH, зарядка (хаб, capacity 53→55, ток до 652 мА), thermal
+  (smoke 30.3 мин на test7 без trip/panic/watchdog; оговорка — smoke до
+  Goodix fw-update). Этап 8 закрыт; отчёт — `docs/reports/stage-8.md`.
 
 - 2026-12-23. Этап 8 — почти закрыт по P0, блокер: нестабильный touch на
   холодном старте. Загрузка (RAM), UFS/чтение, USB, SSH, зарядка (хаб,

@@ -58,7 +58,11 @@
 | S37 | Локальный патч `kernel/patches/0005-goodix-ts-stability.patch` | Goodix GT9886: `pmx_ts_active` вместо `default`, `msleep(300)` в power-on, 3 retry cfg/hw init, `ts_err` → `pr_err`, фикс формата `ts_err`. Ядро `Image-goodix` SHA256 `99e2e85d57c4e927242e1c55e0fbb1dfff9f299ad970bf9d3c4404b49cb927ad`; test8 A — холодный touch fail (`r:-22`, doze disable FAILED). В upstream не отправлялся | 2026-12-23; проверено `coldstart8/A/08-touch.txt` | собственные наблюдения; производный от Linux GPL-2.0 |
 | S38 | Локальный патч `kernel/patches/0006-goodix-ts-power-sequence.patch` | Goodix GT9886: `devm_gpio_request` для 54/98/100/122, reset low при включении rail, `vdd`→`avdd` 10/5 мс, 300 мс power-on, reset 10 мс low → 100 мс high, power-off settle, retry через power-cycle, проверка rc doze. Ядро `Image-goodix2` SHA256 `b175fd34d20e78c99dfc43606c5504208f4086ecad211208797899d271226187`; test9 A fail, test10 A ok (с DTB S40), test10 B fail. В upstream не отправлялся | 2026-12-23; проверено `coldstart9/A/08-touch.txt`, `coldstart10/A`, `coldstart10/B/08-touch.txt` | собственные наблюдения; производный от Linux GPL-2.0 |
 | S39 | Локальный патч `kernel/patches/0007-goodix-ts-robust-init.patch` | Goodix GT9886: паузы 50/20/50 мс, reset 20/300 мс, retry 6 с backoff 200–1000 мс, опрос PID 10×50 мс. Ядро `Image-goodix3` SHA256 `4c68e883bda2a20706d1697dfce2aa429bf3e0453e4eea4031b6163995da4b03`; test11 A — холодный touch fail (`IC not ready after 10 polls (500 ms)` ×6, `r:-11`, doze disable FAILED, gpio122 low); проблему не вылечил. В upstream не отправлялся | 2026-12-23; проверено `coldstart11/A/08-touch.txt` | собственные наблюдения; производный от Linux GPL-2.0 |
-| S40 | Оверлей `&tp_active` в [kernel/raphael-p0.dts](../kernel/raphael-p0.dts) | `pins = "gpio122", "gpio54", "gpio98", "gpio100";` — исправляет mux 98/100 (test9: `UNCLAIMED`; test10 A: pin 54/98/100/122 → `0-005d`), DTB SHA256 `798f59e3a71c96259351ef4a26b6bd870b2f442dc1c263d40a283596a4f4d3e6` (test10/test11). Локальное изменение DTS, в upstream не отправлялось | 2026-12-23; проверено `coldstart9/A/08-touch.txt:99-105`, `coldstart10/A/08-touch.txt` | собственные наблюдения; DTS — BSD-3-Clause/GPL-2.0 |
+| S40 | Оверлей `&tp_active` в [kernel/raphael-p0.dts](../kernel/raphael-p0.dts) | `pins = "gpio122", "gpio54", "gpio98", "gpio100";` — исправляет mux 98/100 (test9: `UNCLAIMED`; test10 A: pin 54/98/100/122 → `0-005d`), DTB SHA256 `798f59e3a71c96259351ef4a26b6bd870b2f442dc1c263d40a283596a4f4d3e6` (test10/test11). Позже оверлей откачен к стоковому (только `gpio122`/`gpio54`), DTB `915e0824…` (test12); `798f59e3…` — `raphael-p0.dtb.prev4`. Локальное изменение DTS, в upstream не отправлялось | 2026-12-23; проверено `coldstart9/A/08-touch.txt:99-105`, `coldstart10/A/08-touch.txt`; откат — test12 | собственные наблюдения; DTS — BSD-3-Clause/GPL-2.0 |
+| S41 | Стоковый OrangeFox recovery R11.1_4 (локальный backup `recovery.img`) и его dmesg `artifacts/stage8/recovery-dmesg/` | В том же случае (IC не готов/doze) recovery запускает Goodix firmware update: `get reg and cfg from cfg_bin FAILED, update fw then retry`, `Firmware needs to be updated`, `goodix_load_isp`, flash subsystem 1…10, `Firmware update successfully`, `PID:9886, VID:0x03 0x04 0x02 0x27` (`dmesg.txt:1368,1379,1457,1477,1507,1508-1679,1685,1768`). Стоковый `goodix_gt9886_fw_f11.bin` извлечён из `.rodata` kernel recovery (offset 21732340; проверено чтением backup): 88320 Б, SHA256 `aa09641ea29d090d4a726eced20d0c206ae5f5a13ef98335353bbf50c6744d36`, VID `03 04 02 27`, checksum `0x2c5c`; хранится `artifacts/stage8/firmware/goodix_gt9886_fw_f11.stock.bin` (вне Git). Используется в initramfs `ea6e8b3f…` | 2026-12-23; проверено чтением backup и `test12/` | проприетарные компоненты, локально |
+| S42 | [Xiaomi_Kernel_OpenSource, raphael-p-oss](https://github.com/MiCode/Xiaomi_Kernel_OpenSource/tree/663db50e195a8a54c8565ac4ab0c6d9ba7d80db0) | Публичная альтернатива fw (ihex), **не использована**: VID 13, SHA256 `06c5188ed7acbc2daf672e701832de6eda5fce8f0eb651ae80bb83af75677e09` (локальная копия `artifacts/stage8/firmware/goodix_gt9886_fw_f11.bin`). Для cfg использована та же ревизия (S34) | commit `663db50e195a8a54c8565ac4ab0c6d9ba7d80db0`; проверено 2026-12-23 | GPL-2.0 (OSS) |
+| S43 | Стоковый MIUI TGZ V12.5.6.0.RFKCNXM (S24/S32) | Стоковая альтернатива fw из TGZ, **не использована**: VID 23, SHA256 `e33a660d…`; выбран стоковый `aa0964…` (VID `03 04 02 27`) из recovery (S41) | проверено 2026-12-23 | проприетарные компоненты, локально |
+| S44 | [full.config](../kernel/config/full.config), [configs/stage4.json](../configs/stage4.json), [0007-goodix-ts-robust-init.patch](../kernel/patches/0007-goodix-ts-robust-init.patch), [raphael-p0.dts](../kernel/raphael-p0.dts) | Решение холодной нестабильности Goodix: `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y` (full.config SHA256 `37dae74bcbc0fd255d60e959f1e36ffdf9dbdbf37d596b47190aff2acef9b819`, `configs/stage4.json` обновлён; `olddefconfig` даёт `UPDATE=y`, собирается `goodix_gtx8_update.o`, `build-goodix4.log:57,153`, `RC=0`); в `0007` при `UPDATE=y` `GOODIX_CFG_RETRY_TIMES=1` (SHA256 `55fa0ce30303726e2ccfddc35b5a0751f4c4ea1cafd54040cda7d8c4fe3c61ca`); `&tp_active` откачен (DTB `915e0824…`); initramfs `ea6e8b3f…` (cfg+fw); образ test12 `ce4f284c…`. Результат: cold A/B/C 3/3 SSH и `input3` 3/3, `touch-warm` — физическое касание; статус touchscreen `pass` | 2026-12-23; проверено `test12/`, `test12/B|C/`, `test12/touch-warm/` | собственные наблюдения; производный от Linux GPL-2.0 |
 
 Примечание к S01: шаблон `Infobox device` не признаёт значение
 `category=archived`, поэтому страница попадает в `Pages with invalid category`,
@@ -100,19 +104,23 @@ oldid/дата обращения, а не SHA256. Перед следующим
 - На этапе 8 (2026-12-23) provenance `goodix_gt9886_cfg_f11.bin`
   подтверждён по стоковому `boot.img` V12.5.6.0.RFKCNXM (SHA `fb5747…`),
   factory `base-0.dtb` восстановлен из его appended FDT #0 (SHA `2a1ec87b…`);
-  публичные альтернативы cfg (S34) не использованы. Логи циклов test2–test7 —
-  `artifacts/stage8/diagnostics-test2|test3|test4|test5|test5b|test6|test7/`.
-  Root cause зарядки установлен: backport S35 (0003) и локальный S36 (0004);
-  на test7 зарядка пошла (`ONLINE=1`, `Charging`, ~153 мА), а окно с
-  хабом подтвердило штатную зарядку (capacity 53→55, ток до 652 мА на
-  charger psy) — статус `pass`. Локальные патчи Goodix S37–S39 и DTS
-  `&tp_active` S40 проверены на test8–test11: test10 A поднял touch, но
-  холодный старт остаётся нестабильным (test8 A, test9 A, test10 B,
-  test11 A — fail); физическое касание подтверждено на test7 warm
-  (2168 событий `event3`, `diagnostics-touch/`). 30-минутный smoke
-  (`diagnostics-smoke7/`) пройден без thermal trip/panic/watchdog,
-  возврат 23 с и 4/4 SHA. Статусы: загрузка/память/USB/SSH/зарядка/
-  thermal — `pass`, экран и touchscreen — `partial`.
+  публичные альтернативы cfg (S34) не использованы. Root cause зарядки
+  установлен: backport S35 (0003) и локальный S36 (0004); на test7
+  зарядка пошла, окно с хабом подтвердило штатную зарядку (capacity
+  53→55, ток до 652 мА) — статус `pass`. Холодная нестабильность Goodix
+  решена штатным firmware update: `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y`
+  (S44), стоковый `goodix_gt9886_fw_f11.bin` (S41, VID `03 04 02 27`,
+  `aa0964…`, из `.rodata` OrangeFox recovery, offset 21732340), retry=1
+  в `0007` при `UPDATE=y`; альтернативы fw MiCode OSS VID 13 (S42) и
+  MIUI TGZ VID 23 (S43) не использованы; `&tp_active` откачен (S40).
+  test12 cold A/B/C: SSH 3/3, `input3` 3/3 (A/C fw update ~19.3 с, B без
+  update), возвраты 4/4 SHA; `touch-warm` — физическое касание (6813
+  событий `event3`). 30-минутный smoke (`diagnostics-smoke7/`) пройден
+  без thermal trip/panic/watchdog на test7 (оговорка: до Goodix
+  fw-update). Статусы P0: загрузка/память/USB/SSH/зарядка/thermal —
+  `pass`; экран — `pass` P0 (яркость — P1/`untested`); touchscreen —
+  `pass`. Этап 8 закрыт 2026-12-23 по критериям (фиксация — после
+  подтверждения пользователем), следующий — этап 9 (UI).
 - Статусы железа в [hardware-support.md](hardware-support.md) — пересказ WIP
   wiki, а не результаты наших тестов.
 

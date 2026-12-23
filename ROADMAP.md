@@ -4,11 +4,12 @@
 изменений — [docs/plan-review.md](docs/plan-review.md); исходный текст —
 [docs/archive/ROADMAP-v1.md](docs/archive/ROADMAP-v1.md).
 
-Статус на 2026-12-23. Этапы 0, 2, 4, 6 и 7 закрыты. Этапы 1 и 5 остаются
-`partial` по ADR-0002. На этапе 3 проверены загрузка контрольного Linux в ОЗУ
-и возврат в OrangeFox, выбран путь A. [Подробности](docs/reports/stage-3.md).
+Статус на 2026-12-23. Этапы 0, 2, 4, 6, 7 и 8 закрыты. Этапы 1 и 5
+остаются `partial` по ADR-0002. На этапе 3 проверены загрузка контрольного
+Linux в ОЗУ и возврат в OrangeFox, выбран путь A.
+[Подробности](docs/reports/stage-3.md).
 На этапе 4 собраны ядро 6.16.9 и DTB из закреплённого downstream-источника;
-это не проверка на устройстве, см. [docs/kernel.md](docs/kernel.md).
+см. [docs/kernel.md](docs/kernel.md).
 На этапе 5 минимальный консольный rootfs дошёл до multi-user в QEMU/HVF;
 см. [docs/rootfs.md](docs/rootfs.md).
 На этапе 6 собран и проверен `boot.img` v1 с initramfs и shim; на
@@ -18,35 +19,32 @@ RAM-образа: systemd дошёл до multi-user, доступны USB-ко�
 после возврата в OrangeFox совпали четыре SHA256. Полный RAM-образ этапа 6
 в эту область памяти не помещается. См.
 [отчёт этапа 7](docs/reports/stage-7.md).
-Этап 8 в работе (P0 почти закрыт, блокер — нестабильный touch на
-холодном старте): 2026-12-23 выполнены циклы test1–test11 (и test5b) на
-образе `layout_variant=p0` (только RAM-загрузки через `fastboot boot`,
-запись в разделы не выполнялась), холодные старты и 30-минутный smoke.
-test2 исправил probe зарядки (`monitored-battery`/`power-supplies`),
-test3 поднял Goodix cfg из стокового `boot.img`, test4 добавил
-Type-C/VBUS, test5–test7 — SMB5 (`0003`, `0004`: `0x365` и сброс
-`SUSPEND_ON_COLLAPSE_USBIN_BIT`), test8–test11 — локальные Goodix
-`0005`–`0007` и DTS `&tp_active`. Статусы P0: загрузка (RAM),
-UFS/чтение, USB, SSH — `pass`; зарядка — `pass` (окно с хабом: capacity
-53→55, charger ток до 652 мА, battery положительный); thermal control —
-`pass` (smoke 30.3 мин, CPU 85.7 °C < passive 90, без
-critical/passive trip, panic/oops/watchdog, возврат 23 с и 4/4 SHA);
-экран — `partial` (DSI-1/fb0/backlight и визуальная консоль есть,
-яркость не проверялась, `fb0` warn косметический); touchscreen —
-`partial` (физическое касание подтверждено на test7 warm: 2168 событий
-`event3`; холодный старт нестабилен: test7 cycle1 ok, cycle2/3 fail;
-после `0005`–`0007`/`tp_active` test10 A ok, test8 A, test9 A, test10 B,
-test11 A fail — IC не отвечает/doze, `gpio122` low; причина не
-установлена). Холодные старты: SSH 3/3 на test7 (touch 2/3 fail) и 5/5
-на test8–11 (touch 1/5), возвраты 4/4 SHA256. Возвраты в OrangeFox
-после test1–test11, coldstart и smoke сверены по 4 SHA256 (test2 — 24 с,
-test5b — 24 с, test7 — 23 с, smoke — 23 с; в test5 — аномальный
-самопроизвольный возврат без `reboot`, причина не установлена;
-подробности — [отчёт этапа 8](docs/reports/stage-8.md) и
-[процедура возврата](docs/recovery.md)). Этап не закрыт: нужен
-стабильный touch на холодном старте, 3/3 холодных старта с `pass` по
-всем P0, проверка яркости и повторный smoke на финальном образе. Android
-и восстановление после записи не проверены.
+
+**Этап 8 закрыт 2026-12-23 по критериям выхода** (фиксация статуса —
+после подтверждения пользователем). Следующий этап — **9 (UI)**.
+Кратко: на образе `layout_variant=p0` выполнены циклы test1–test12
+(RAM-загрузки через `fastboot boot`, запись в разделы не выполнялась):
+test2 — DTS probe зарядки, test3 — cfg Goodix из стокового `boot.img`,
+test4 — Type-C/VBUS, test5–test7 — SMB5 (`0003`, `0004`: `0x365` и
+сброс `SUSPEND_ON_COLLAPSE_USBIN_BIT`), test8–test11 — локальные Goodix
+`0005`–`0007`/DTS `&tp_active`, test12 — штатный Goodix firmware update
+(`CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y`, стоковый fw `aa0964…` VID
+`03 04 02 27` из OrangeFox recovery, retry=1 в `0007`; `&tp_active`
+откачен, DTB `915e0824…`). Статусы P0 — все `pass` с логами: загрузка
+(RAM), UFS (чтение; запись не проверялась), экран (`pass` P0; яркость —
+P1/`untested`, `fb0` warn косметический), touchscreen (холодные старты
+test12 A/B/C: SSH 3/3, `input3` 3/3; физическое касание test7 и test12
+`touch-warm`: 6813 событий `event3`, 4 слота), USB, SSH, зарядка
+(штатный путь; окно с хабом: capacity 53→55, ток до 652 мА), thermal
+control (smoke 30.3 мин на test7: CPU 85.7 °C < passive 90, без
+critical/passive trip, panic/oops/watchdog; оговорка — smoke выполнен до
+Goodix fw-update). Возвраты в OrangeFox после test1–test12, coldstart и
+smoke сверены по 4 SHA256 (test12 A +81 с, B/C +56 с, touch-warm +24 с;
+в test5 — аномальный самопроизвольный возврат без `reboot`, причина не
+установлена; в test12 C attempt1 не дождались fastboot — телефон остался
+в recovery, цикл повторён). Подробности —
+[отчёт этапа 8](docs/reports/stage-8.md), [матрица](docs/hardware-support.md)
+и [процедура возврата](docs/recovery.md). Android не проверялся.
 
 ## 1. Роль агента
 

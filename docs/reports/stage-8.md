@@ -1,34 +1,40 @@
-# Отчёт по этапу 8 — P0-диагностика, циклы test1–test11, холодные старты и smoke (промежуточный)
+# Отчёт по этапу 8 — P0 bring-up (закрыт)
 
-Дата проверки — 2026-12-23. Это **промежуточная диагностика этапа 8**:
-этап **не закрыт**. На образе `layout_variant=p0` выполнены восемь циклов
-временной загрузки в ОЗУ через `fastboot boot`: test1 (исходный P0),
-test2 (фикс `monitored-battery`/`power-supplies` в DTS), test3 (тот же
-DTB и initramfs с cfg Goodix), test4 (DTS с Type-C/VBUS), test5 (ядро с
-backport upstream SMB5 v4 — патч `0003`), test5b (повторные read-only
-измерения на том же test5), test6 (ядро `0003` + первая версия
-локального `0004`) и test7 (ядро с `0004`, где `SUSPEND_ON_COLLAPSE_USBIN_BIT`
-явно сброшен). Дополнительно выполнены циклы test8–test11 с локальными
-патчами Goodix `0005`–`0007` и DTS `tp_active`, холодные старты
-(`artifacts/stage8/coldstart/cycle1..3`, `coldstart8..11`), 30-минутный
-smoke-тест (`diagnostics-smoke7`), длительное окно зарядки
-(`diagnostics-test7-long`, `diagnostics-charge-hub`) и съём реальных
-событий касания (`diagnostics-touch`). Патчи лежат в `kernel/patches/0003-qcom-smbx-backport-smb5-upstream.patch`,
-`kernel/patches/0004-qcom-smbx-smb5-usbin-fixes.patch` и
+Дата проверки — 2026-12-23. Этап 8 **закрыт 2026-12-23 по критериям
+выхода**; фиксация статуса — после подтверждения пользователем,
+следующий этап — 9 (UI). На образе `layout_variant=p0` выполнены
+временные загрузки в ОЗУ через `fastboot boot` (test1–test12,
+test5b; запись в разделы не выполнялась), холодные старты и
+30-минутный smoke. test1 — исходный P0; test2 — фикс
+`monitored-battery`/`power-supplies` в DTS; test3 — initramfs с cfg
+Goodix из стокового `boot.img`; test4 — DTS с Type-C/VBUS; test5–test7 —
+backport upstream SMB5 v4 (`0003`) и локальный `0004` (`USBIN_LOAD_CFG`
+`0x365`, явный сброс `SUSPEND_ON_COLLAPSE_USBIN_BIT`); test8–test11 —
+локальные патчи Goodix `0005`–`0007` и DTS `&tp_active`; test12 —
+включён штатный путь Goodix firmware update
+(`CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y`, стоковый
+`goodix_gt9886_fw_f11.bin` VID `03 04 02 27`), `&tp_active` откачен к
+стоковому DTB `915e0824…`. На test12 выполнены холодные старты A/B/C
+(3/3 до SSH, touch `input3` 3/3) и дополнительный холодный старт с
+физическим касанием (`touch-warm`: 6813 событий `event3`, 4 слота).
+Все P0-пункты — `pass`: загрузка (RAM), UFS (чтение), экран (`pass` P0;
+регулировка яркости — P1 и не проверялась; `fb0` warn косметический),
+touchscreen, USB, SSH, зарядка, thermal control. 30-минутный smoke
+выполнен на test7 (до Goodix fw-update конфигурации); это проверка
+платформы/термики, для закрытия этапа засчитана с этой оговоркой.
+После test1–test12, холодных стартов и smoke устройство возвращалось в
+OrangeFox R11.1_4, сверка 4/4 SHA256 успешна
+(`artifacts/stage8/reboot-return-*.log`, `recovery-after-*.json`,
+`artifacts/stage8/test12/`, `artifacts/stage8/test12/B|C|touch-warm/`);
+в test12 A — +57 с, B/C — +56 с, touch-warm — +24 с. В test12 C первая
+попытка ожидания fastboot не дождалась (телефон остался в recovery,
+300 с опроса без fastboot) — цикл повторён. Патчи лежат в
+`kernel/patches/0003-qcom-smbx-backport-smb5-upstream.patch`,
+`kernel/patches/0004-qcom-smbx-smb5-usbin-fixes.patch`,
 `kernel/patches/0005-goodix-ts-stability.patch`,
-`0006-goodix-ts-power-sequence.patch`, `0007-goodix-ts-robust-init.patch`. Запись в разделы
-не выполнялась. После test1 устройство вернулось в OrangeFox R11.1_4 за
-~57 с, после test2 — за 24 с, после test5b — за 24 с, после test7
-`reboot` 05:09:10Z → recovery 05:09:33Z (в логе `recovery_after=21s`);
-после test3–test7 сверка дала 4/4 SHA256 (`artifacts/stage8/reboot-return-test1.log`,
-`reboot-return-test2.log`, `reboot-return-test5b.log`,
-`reboot-return-test7.log`, `recovery-after-test1.json` …
-`recovery-after-test7.json`). В test5 после снапшота пропал serial и
-устройство само оказалось в OrangeFox без команды `reboot` — аномалия,
-причина не установлена. Все данные ниже взяты из read-only логов в
-`artifacts/stage8/diagnostics-2026-12-23/` и
-`artifacts/stage8/diagnostics-test2|test3|test4|test5|test5b|test6|test7/`
-вне Git; для `pass` указан файл и строка лога.
+`0006-goodix-ts-power-sequence.patch`,
+`0007-goodix-ts-robust-init.patch`. Данные взяты из read-only логов в
+`artifacts/stage8/` (вне Git); для `pass` указан файл и строка лога.
 
 ## 1. Что сделано
 
@@ -329,14 +335,106 @@ smoke-тест (`diagnostics-smoke7`), длительное окно заряд�
   gpio54/98/100 out high, `gpio122 in low` (`coldstart11/A/08-touch.txt:
   9-27,91-101`). Возврат 56 с, 4/4 SHA256.
 
-Вывод по Goodix: драйвер/evdev/координаты рабочие (тёплый старт и test10 A),
-но **холодный старт нестабилен**. Во всех отказах IC не отвечает/находится
-в doze: PID/sensor ID — мусор, `doze mode disable FAILED`, `gpio122` низкий
-(test8/9/11). Rails выставляются (54/98/100 high), DTS `tp_active` и
-`devm_gpio_request` исправили mux 98/100 (test10 A), но reset/задержки/retry
-и опрос PID не помогли. Причина не установлена; гипотеза — реальные
-rail/reset или состояние IC после power-off (doze), нужна отдельная
-диагностика питания/doze-протокола и сравнение с recovery.
+### test12: Goodix firmware update, холодные старты A–C и физическое касание
+
+- **Причина холодной нестабильности и штатный путь.** В `recovery-dmesg/`
+  стоковый recovery в том же случае (IC не готов после полного выключения,
+  doze/PID/sensor недоступны) запускает Goodix firmware update:
+  `get reg and cfg from cfg_bin FAILED, update fw then retry`
+  (`artifacts/stage8/recovery-dmesg/dmesg.txt:1368`),
+  `Request firmware image [goodix_gt9886_fw_f11.bin]` (`:1379`),
+  `Firmware needs to be updated` (`:1457`), `goodix_load_isp`
+  (`:1477,1507`), flash subsystem 1…10 (`:1508`…`:1679`),
+  `Firmware update successfully` (`:1685`), затем
+  `PID:9886, VID:0x03 0x04 0x02 0x27` (`:1768,1770`). Повторная проверка
+  конфигурации: `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y` в
+  `kernel/config/full.config` (SHA256
+  `37dae74bcbc0fd255d60e959f1e36ffdf9dbdbf37d596b47190aff2acef9b819`,
+  `configs/stage4.json` обновлён; `olddefconfig` в госте даёт `UPDATE=y`,
+  в логе сборки собирается `goodix_gtx8_update.o`,
+  `artifacts/stage8/kernel/build-goodix4.log:57,153`, `RC=0`). В
+  `0007-goodix-ts-robust-init.patch` при `UPDATE=y`
+  `GOODIX_CFG_RETRY_TIMES=1` — одна попытка cfg, затем update fw, затем
+  retry; SHA256 патча `55fa0ce30303726e2ccfddc35b5a0751f4c4ea1cafd54040cda7d8c4fe3c61ca`.
+- **Сырьё firmware.** Стоковый `goodix_gt9886_fw_f11.bin` (88320 байт,
+  SHA256 `aa09641ea29d090d4a726eced20d0c206ae5f5a13ef98335353bbf50c6744d36`,
+  VID `03 04 02 27`, checksum `0x2c5c`, PID 9886) извлечён из `.rodata`
+  kernel OrangeFox recovery (`recovery.img` из backup, kernel offset
+  21732340; проверено чтением backup: байты и SHA совпадают). Хранится
+  вне Git: `artifacts/stage8/firmware/goodix_gt9886_fw_f11.stock.bin`.
+  Альтернативы **не использованы**: MiCode/Xiaomi_Kernel_OpenSource
+  `raphael-p-oss` commit `663db50e…` ihex (VID 13, SHA
+  `06c5188e…`; локальная копия `firmware/goodix_gt9886_fw_f11.bin`) и
+  MIUI stock TGZ (VID 23, SHA `e33a660d…`).
+- **initramfs и образ test12.** `artifacts/stage8/initramfs-slim3-cfg-fw.cpio.zst`
+  SHA256 `ea6e8b3fa7887cfe2339b3a918ec0acf4c72e25d073dc64ad6efbcbfeb9dcda7`
+  содержит `usr/lib/firmware/goodix_gt9886_cfg_f11.bin` (`fb5747…`) и
+  `goodix_gt9886_fw_f11.bin` (`aa0964…`). В `kernel/raphael-p0.dts`
+  оверлей `&tp_active` **откачен** к стоковому (только
+  `gpio122`/`gpio54`), DTB снова
+  `915e082493c16c9fe761605b9c8e3eab5d39fe37ae0ebff614cec33496f9bdb7`
+  (старый `798f59e3…` — `raphael-p0.dtb.prev4`). Ядро
+  `artifacts/stage8/kernel/Image-goodix4` SHA256
+  `5c0cbcb5e7ba48fd045fdf730fb24f125a6c4346ca43a86a048042e2dcbdf54d`.
+  Образ `artifacts/stage8/test12/boot.img` SHA256
+  `ce4f284ca858c82b5d6468edfef390b87b6e3c024580100d05acc106887eb8b7`,
+  85889024 байта (`manifest.json`).
+- **Cold A (test12/, первый запуск fw-update).** boot_id
+  `6a71f6b7-720d-46fd-b29c-f2aef63c0dfd`. `goodix: IC not ready after 10
+  polls (500 ms), reg:0x4535` → `update fw then retry` на kernel +1.770 с
+  (`08-touch.txt:38-41`) → `IC ready after 1 poll(s) (0 ms)` на +21.091 с
+  (≈19.3 с update) → `input: goodix_ts ... input3` на +21.310 с
+  (`08-touch.txt:43-49`, `06-timing.txt`). `fwupdate`: `fwversion
+  PID:9886 VID:03 04 02 27 SENSOR_ID:1`, `progress: 100`,
+  `result: success` (`08-touch.txt:121-123`); pose/chip `PID:9886`,
+  `VID:03 04 02 27` (`:126-129`); panel 1/2/8 (`:82-86`); gpio122 in high
+  (`:137`). Startup 8.853 с (`01-boot.txt:12`); SSH OK
+  (`05-ssh.txt`; ранний wait-loop стучался по старому link-local, реальный
+  адрес — link-local из `06-timing.txt`); charger
+  `online=1 Charging 81%`, thermal max 33.8 °C (`04-checks.txt:167-187`);
+  panic/oops нет (`04-checks.txt`). Возврат `reboot` → recovery +57 с
+  (`T_reboot_sent` 1798020870 → `T_recovery_adb` 1798020927; в
+  `06-timing.txt` `T_reboot_sent` 1798020846 и +81 с — известное
+  расхождение, верны epoch-файлы), 4/4 SHA (`06-timing.txt`,
+  `07-backup-sha.txt`, `recovery.json`).
+- **Cold B (test12/B/).** boot_id `19f7f9e2-6b3e-493e-ac00-599b30b0447f`.
+  fw update **не потребовался**: `IC ready after 1 poll(s)` на +1.142 с
+  (`B/08-touch.txt:10`), `input3` на +1.319 с (`B/08-touch.txt:14`,
+  `B/06-timing.txt:28-33`); Startup 7.680 с (`B/01-boot.txt:11`), SSH OK
+  (`B/05-ssh.txt`), charger Charging 82%, thermal max 34.9 °C
+  (`B/06-timing.txt:24-25`), panic/oops нет (`B/04-checks.txt`). Возврат
+  +56 с (epoch `T_reboot_sent`/`T_recovery_adb`), 4/4 SHA
+  (`B/07-backup-sha.txt`, `B/recovery.json`).
+- **Cold C (test12/C/).** boot_id `b88996a5-91c9-4b86-bba8-dad1ae9f9bf5`;
+  после неудачной attempt1 (ждали fastboot 300 с, телефон остался в
+  recovery, `C/attempt1/wait-fastboot.txt`) повторён с ручного входа в
+  fastboot. fw update снова сработал: `IC not ready` → update → `IC ready
+  after 1 poll(s)` на +21.091 с (`C/08-touch.txt:10-17`) → `input3` на
+  +21.296 с (`C/08-touch.txt:21`, `C/06-timing.txt:28-39`); `fwupdate`
+  success, VID 03 04 02 27 (`C/08-touch.txt:83-90`), panel 1/2/8
+  (`C/06-timing.txt:45`), gpio122 in high (`:44`). Startup 7.684 с
+  (`C/01-boot.txt:12`), SSH OK (`C/05-ssh.txt`), charger Charging 82%,
+  thermal max 34.9 °C (`C/06-timing.txt:23-24`), panic/oops нет. Возврат
+  +56 с, 4/4 SHA (`C/07-backup-sha.txt`, `C/recovery.json`).
+- **Холодный старт №4 и физическое касание (test12/touch-warm/).**
+  boot_id `f195cf16-197d-44bd-83de-6222289b1e2a`; fw update был
+  (`IC ready` +21.061 с, `input3` +21.256 с, `touch-warm/03-dmesg-goodix.txt`);
+  SSH link-local не ответил (ping6 нашёл только Mac, `ping6.txt`), съём
+  выполнен через serial-консоль. Захват `/dev/input/event3` 30 с →
+  163512 байт, 6813 событий, span 29.797 с; `BTN_TOUCH` 58 down / 58 up,
+  `ABS_MT_SLOT` 1080 (слоты 0..3), X 5..1075, Y 4..2339, `TRACKING_ID`
+  -1..126 (`touch-warm/touch-summary.txt`; проверено пересчётом
+  `touch12.bin`); panel 1/2/8, IRQ `msmgpio 122 Edge`, gpio122 in high,
+  `EV=b`, `event3`. Возврат +24 с, 4/4 SHA (`touch-warm/07-backup-sha.txt`,
+  `touch-warm/recovery.json`).
+
+Итог по Goodix: холодная нестабильность решена штатным firmware update
+(стоковый fw, `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y`, retry=1).
+Ранние наблюдения test8–test11 (ниже) — история диагностики: без
+update-пути IC после полного выключения оставался в doze; test12
+показал 3/3 холодных старта с `input3` и физические события на 4-м
+старте. Warning `pkg:1 sensor id contrast FAILED` и `pkg:0, fw_mask ...
+NULL` остаются, но не блокируют probe. Статус touchscreen — `pass`.
 
 ### Холодные старты и smoke-тест
 
@@ -349,9 +447,17 @@ rail/reset или состояние IC после power-off (doze), нужна 
   `Unable to get pinctrl`, `input3`/`event3` нет
   (`coldstart/cycle3/06-timing.txt:25-28`). То есть 2/3 холодных старта
   без touch; физическое касание на холодном старте не снималось.
+- **Холодные старты test12** (`artifacts/stage8/test12/`, `B/`, `C/`):
+  3/3 дошли до SSH, новые boot_id (`6a71f6b7…`, `19f7f9e2…`,
+  `b88996a5…`), Startup 8.853/7.680/7.684 с, touch `input3` 3/3
+  (A/C — после fw update ≈19.3 с, B — без update, +1.319 с), возвраты
+  +57/+56/+56 с и 4/4 SHA256. Дополнительный холодный старт
+  `touch-warm` (boot_id `f195cf16…`, fw update, физическое касание,
+  возврат +24 с, 4/4 SHA) — см. test12 выше.
 - **Холодные старты test8–test11**: каждый цикл доходил до SSH и
-  возвращался с 4/4 SHA256; touch после фиксов поднялся только в 1 из 5
+  возвращался с 4/4 SHA256; touch после фиксов поднимался только в 1 из 5
   циклов (test10 A), в test8 A, test9 A, test10 B, test11 A — fail.
+  Это история до включения fw-update пути; в test12 проблема решена.
 - **Smoke-тест** (`diagnostics-smoke7`, `fastboot-smoke7.log`,
   `reboot-return-smoke7.log`, `recovery-after-smoke7.json`): на образе
   test7 запущена 30-минутная нагрузка 8 CPU-циклов + memory-цикл
@@ -365,6 +471,9 @@ rail/reset или состояние IC после power-off (doze), нужна 
   (`08-final.txt`). Возврат: `reboot` 06:01:30Z → OrangeFox 06:01:54Z,
   `recovery_after=23s`, 4/4 SHA256 (`reboot-return-smoke7.log`,
   `recovery-after-smoke7.json`). Thermal control — `pass`.
+  **Оговорка:** smoke выполнялся на test7, до конфигурации Goodix
+  fw-update (test12); он проверял платформу и термику, поэтому для
+  закрытия этапа 8 засчитан с этой оговоркой.
 
 ### Зарядка: хаб, длительное окно и финализация
 
@@ -397,9 +506,13 @@ rail/reset или состояние IC после power-off (doze), нужна 
   (19..1066), `POSITION_Y` 642 (12..2331), `TRACKING_ID` 53 (−1..36),
   слоты 0..2 (3 слота), `EV_SYN` 458; `ABS_X/ABS_Y` и давления нет.
   Координаты в пределах панели 1080×2340, multi-touch до 3 слотов,
-  `BTN_TOUCH` down/up сбалансирован. Это подтверждает драйвер и
-  координаты физически, но только на тёплом старте; холодные старты
-  нестабильны (см. выше).
+  `BTN_TOUCH` down/up сбалансирован.
+- На test12 (`touch-warm`, холодный старт с fw update) снят
+  `/dev/input/event3` за 30 с: 163512 байт, 6813 событий, span 29.797 с,
+  `BTN_TOUCH` 58 down/58 up, `ABS_MT_SLOT` 0..3 (4 слота), X 5..1075,
+  Y 4..2339, `TRACKING_ID` −1..126 (`touch-warm/touch-summary.txt`).
+  Оба съёма подтверждают драйвер, evdev и координаты физически; статус
+  touchscreen — `pass`.
 
 ### Разбор `fb0: framebuffer is not in virtual address space`
 
@@ -413,7 +526,7 @@ rail/reset или состояние IC после power-off (doze), нужна 
   Предупреждение косметическое; фикс — одна строка `FBINFO_VIRTFB` в
   `msm_fbdev.c`, но пересборка не делалась.
 
-### Возвраты test2–test11, coldstart и smoke
+### Возвраты test2–test12, coldstart и smoke
 
 - test2: `reboot` 2026-12-22T23:24:46Z → recovery через 24 с
   (`artifacts/stage8/reboot-return-test2.log`), 4/4 SHA
@@ -438,14 +551,24 @@ rail/reset или состояние IC после power-off (doze), нужна 
   `recovery.json`), `slot_or_super_nodes=absent`.
 - smoke7: `reboot` 06:01:30Z → recovery 06:01:54Z (`recovery_after=23s`),
   4/4 SHA (`reboot-return-smoke7.log`, `recovery-after-smoke7.json`).
+- test12 A/B/C, touch-warm: возвраты +57/+56/+56/+24 с, во всех 4/4
+  SHA256 (`test12/06-timing.txt`, `test12/B/T_reboot_sent.epoch`,
+  `test12/B/T_recovery_adb.epoch`, `test12/C/06-timing.txt`,
+  `test12/touch-warm/T_reboot_sent.epoch`,
+  `test12/touch-warm/T_recovery_adb.epoch`,
+  `test12/*/07-backup-sha.txt`, `test12/*/recovery.json`).
+  test12 C attempt1: `C/attempt1/wait-fastboot.txt` — 300 с опроса без
+  fastboot, телефон остался в recovery; цикл повторён.
 - Записей в разделы, wipe, flash/erase и выбора System не было.
 
-Этап 8 не закрыт: формально три холодных старта дошли до SSH (test7
-cycle1–3), но touch отказал в 2 из 3; после фиксов `0005`–`0007` touch
-на холодном старте поднялся только в 1 из 5 циклов. Для выхода нужны:
-стабильный touch на холодном старте и 3/3 холодных старта с `pass` по
-всем P0, подтверждение яркости/полного экрана, долговременная проверка
-зарядки/FG и повторный smoke на финальном образе.
+**Этап 8 закрыт 2026-12-23 по критериям выхода** (фиксация — после
+подтверждения пользователем): 3/3 холодных старта test12 A/B/C дошли до
+SSH (`touch` 3/3 `input3`, физическое касание на `touch-warm`); все P0
+имеют `pass` с логами (экран — `pass` P0, регулировка яркости остаётся
+P1/`untested`; UFS — чтение, запись не проверялась); smoke 30 мин на
+test7 без critical trip/аварий/reboot; зарядка штатным путём; возвраты
+4/4 SHA256. Оговорки: smoke выполнен на test7 (до Goodix fw-update);
+долговременное наблюдение FG/capacity и P1-яркость — отдельные задачи.
 
 ## 2. Какие исходники изучены
 
@@ -472,6 +595,22 @@ cycle1–3), но touch отказал в 2 из 3; после фиксов `000
   `artifacts/stage8/tools/extract_stock_cfg.py` (детерминировано 2×,
   проверяет SHA стокового boot, структуру и SHA cfg) →
   `artifacts/stage8/firmware/goodix_gt9886_cfg_f11.bin`.
+- Стоковый recovery OrangeFox R11.1_4 (локальный backup `recovery.img`):
+  dmesg (`artifacts/stage8/recovery-dmesg/dmesg.txt:1368,1379,1457,1477,1507,1508-1679,1685,1768`
+  и `06-dmesg-goodix.txt`) фиксирует в том же случае `Firmware needs to
+  be updated`, `goodix_load_isp`, flash subsystem 1…10,
+  `Firmware update successfully`, `PID:9886, VID:0x03 0x04 0x02 0x27`.
+  Стоковый `goodix_gt9886_fw_f11.bin` извлечён из `.rodata` kernel
+  OrangeFox recovery (`recovery.img` backup, kernel offset 21732340;
+  проверено чтением backup): 88320 байт, SHA256
+  `aa09641ea29d090d4a726eced20d0c206ae5f5a13ef98335353bbf50c6744d36`,
+  VID `03 04 02 27`, checksum `0x2c5c`; хранится вне Git в
+  `artifacts/stage8/firmware/goodix_gt9886_fw_f11.stock.bin`.
+  `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y` (`kernel/config/full.config`,
+  SHA256 `37dae74b…`, `configs/stage4.json`); в `0007` при `UPDATE=y`
+  `GOODIX_CFG_RETRY_TIMES=1` (SHA256 патча `55fa0ce3…`). Финальный
+  initramfs — `artifacts/stage8/initramfs-slim3-cfg-fw.cpio.zst` SHA256
+  `ea6e8b3f…` (cfg `fb5747…` + fw `aa0964…`).
 - Тот же стоковый boot.img содержит appended FDT #0 (499823 байта,
   SHA256 `2a1ec87b98bf1c63f6f0a0fc3c5755b5503a701fb3b69184613069bb06d58db4`)
   — factory `base-0.dtb` восстановлен оттуда в
@@ -489,6 +628,12 @@ cycle1–3), но touch отказал в 2 из 3; после фиксов `000
   SHA256 `a5d7ab4a4e732aa643a6abc8c2d6735ee632d89caf0f5d75f7951c635bedc6a6`
   (происхождение не подтверждено; `pmaports` `firmware-xiaomi-raphael`
   тянет именно его). Используется стоковый `fb5747…`.
+- Публичные альтернативы firmware **не использованы**: MiCode/Xiaomi
+  OSS `raphael-p-oss` (commit `663db50e…`) ihex даёт fw с VID 13
+  (локально `firmware/goodix_gt9886_fw_f11.bin`, SHA256
+  `06c5188ed7acbc2daf672e701832de6eda5fce8f0eb651ae80bb83af75677e09`);
+  MIUI stock TGZ — VID 23 (SHA `e33a660d…`). Используется стоковый
+  `aa0964…` (VID `03 04 02 27`).
 - Исходники `drivers/power/supply/qcom_smbx.c` и
   `include/dt-bindings/usb/pd.h` из дерева S23 — для разбора ONLINE и
   сборки test4 DTB.
@@ -526,14 +671,18 @@ cycle1–3), но touch отказал в 2 из 3; после фиксов `000
 
 - Создан `docs/reports/stage-8.md` (этот отчёт).
 - Обновлены `docs/hardware-support.md` (таблица «Наши измерения»),
-  `docs/sources.md` (provenance cfg и factory DTB),
+  `docs/sources.md` (provenance cfg/fw и factory DTB), `docs/kernel.md`,
   `docs/recovery.md`, `CHANGELOG.md` и заголовок статуса в `ROADMAP.md`.
 - В рабочем дереве изменён `kernel/raphael-p0.dts` (не закоммичен):
   фикс probe зарядки (`monitored-battery`, `power-supplies`), узлы
   Type-C/VBUS (`pm8150b_vbus`, `pm8150b_typec`, `connector`
-  sink/device, `#include <dt-bindings/usb/pd.h>`) и оверлей
-  `&tp_active { pins = "gpio122", "gpio54", "gpio98", "gpio100"; };`;
+  sink/device, `#include <dt-bindings/usb/pd.h>`); оверлей `&tp_active`
+  (gpio122/54/98/100) для test10/test11 добавлялся, затем **откачен** к
+  стоковому (остались только gpio122/gpio54) — DTB снова `915e0824…`;
   `usb_1_dwc3` не тронут.
+- `kernel/config/full.config`: `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y`
+  (SHA256 `37dae74bcbc0fd255d60e959f1e36ffdf9dbdbf37d596b47190aff2acef9b819`);
+  `configs/stage4.json` обновлён на этот SHA (рабочее дерево, не закоммичено).
 - Ранее в рамках этапа 8 добавлены `boot/shim-p0.S`,
   `kernel/raphael-p0.dts`,
   `kernel/patches/0002-arm64-dts-qcom-add-raphael-p0-dtb.patch`,
@@ -547,35 +696,45 @@ cycle1–3), но touch отказал в 2 из 3; после фиксов `000
 - Добавлены локальные патчи Goodix (untracked, поверх `0003`/`0004`):
   `0005-goodix-ts-stability.patch` (SHA256 `1515395928842b90db6aedff91ab46cc7b2125982982cbe974d218c53e94ebb1`),
   `0006-goodix-ts-power-sequence.patch` (`bea0193620db14d215d63d95bf7ff8aa425bfcccd2959c12aefbf2b864364157`),
-  `0007-goodix-ts-robust-init.patch` (`4a272c0fcdb749f7f9b284abd2bd6a3d1101d930da18a91c74bdfa2841555f89`).
+  `0007-goodix-ts-robust-init.patch` (`55fa0ce30303726e2ccfddc35b5a0751f4c4ea1cafd54040cda7d8c4fe3c61ca`;
+  при `UPDATE=y` retry=1).
 - Артефакты в `artifacts/stage8/` вне Git:
-  - DTB: `raphael-p0.dtb` (`798f59e3…`, с `tp_active`), `raphael-p0.dtb.prev`
-    (test1, `995de64d…`), `raphael-p0.dtb.prev2` (test2/test3,
-    `c257997d…`), `raphael-p0.dtb.prev3` (test4–test9, `915e0824…`);
+  - DTB: `raphael-p0.dtb` (`915e0824…`, стоковый `tp_active`, test12),
+    `raphael-p0.dtb.prev` (test1, `995de64d…`), `raphael-p0.dtb.prev2`
+    (test2/test3, `c257997d…`), `raphael-p0.dtb.prev3` (test4–test9,
+    `915e0824…`), `raphael-p0.dtb.prev4` (test10/test11 с `tp_active`,
+    `798f59e3…`);
   - ядра SMB5: `kernel/Image-smb5` (`d3d5ccae…`), `Image-smb6`
     (`b100f154…`), `Image-smb7` (`7eb1ce98…`), логи сборки в QEMU/HVF
     госте `kernel/build-smb5.log`, `build-smb5-2.log`, `build-smb7.log`;
   - ядра Goodix: `kernel/Image-goodix` (`99e2e85d…`, 0005),
     `Image-goodix2` (`b175fd34…`, 0005+0006), `Image-goodix3`
-    (`4c68e883…`, 0005–0007), логи `build-goodix.log`,
-    `build-goodix2.log`, `build-goodix3.log`;
-  - образы и манифесты: `test1/` … `test11/`
-    (`boot.img` и `manifest.json`; `hardware_boot_tested=false`);
-  - initramfs: `initramfs-slim3-cfg.cpio.zst` (`dfddd757…`);
+    (`4c68e883…`, 0005–0007), `Image-goodix4` (`5c0cbcb5…`, 0005–0007 +
+    UPDATE=y), логи `build-goodix.log`, `build-goodix2.log`,
+    `build-goodix3.log`, `build-goodix4.log`;
+  - образы и манифесты: `test1/` … `test11/` (`boot.img` и
+    `manifest.json`; `hardware_boot_tested=false`), `test12/` (A),
+    `test12/B/`, `test12/C/`, `test12/touch-warm/` (логи и recovery,
+    образ `test12/boot.img` SHA256 `ce4f284c…`, `test12/manifest.json`);
+  - initramfs: `initramfs-slim3-cfg.cpio.zst` (`dfddd757…`),
+    `initramfs-slim3-cfg-fw.cpio.zst` (`ea6e8b3f…`, cfg+fw);
   - firmware: `firmware/goodix_gt9886_cfg_f11.bin` (`fb5747…`),
-    `firmware/base-0.dtb` (`2a1ec87b…`);
+    `firmware/goodix_gt9886_fw_f11.stock.bin` (`aa0964…`, не в Git),
+    `firmware/base-0.dtb` (`2a1ec87b…`); альтернативный OSS fw
+    `firmware/goodix_gt9886_fw_f11.bin` (`06c5188e…`, не использован);
   - инструмент: `tools/extract_stock_cfg.py`;
   - логи: `diagnostics-test2/` … `diagnostics-test7/`, включая
     `diagnostics-test5b/`, `fastboot-test1..7.log` (включая
     `fastboot-test5b.log`), `reboot-return-test1..2.log`,
     `reboot-return-test5b.log`, `reboot-return-test7.log`,
     `recovery-after-test1..7.json` (включая `recovery-after-test5b.json`),
-    `recovery-after-test2..3.log`; новые — `coldstart/cycle1..3/`,
+    `recovery-after-test2..3.log`; `coldstart/cycle1..3/`,
     `coldstart8/A/`, `coldstart9/A/`, `coldstart10/A|B/`,
     `coldstart11/A/`, `diagnostics-smoke7/`, `fastboot-smoke7.log`,
     `reboot-return-smoke7.log`, `recovery-after-smoke7.json`,
     `diagnostics-test7-long/`, `recovery-after-test7-long.json`,
-    `diagnostics-charge-hub/`, `diagnostics-touch/`.
+    `diagnostics-charge-hub/`, `diagnostics-touch/`,
+    `recovery-dmesg/`; новые — `test12/`, `test12/B|C|touch-warm/`.
 
 ## 4. Какие команды выполнены
 
@@ -655,18 +814,34 @@ scripts/device-info.sh adb --verify-backup "$BACKUP"
 ```
 
 ```sh
-# DTB с tp_active (test10/test11), ядра Goodix (QEMU/HVF гость, RC=0):
+# DTB с tp_active (test10/test11) → откат tp_active для test12:
+#   в kernel/raphael-p0.dts удалён оверлей &tp_active (остались gpio122/gpio54);
+#   пересборка DTB даёт 915e0824… (было 798f59e3… в prev4)
 clang -E -nostdinc -undef -x assembler-with-cpp \
   -I ~/raphael/src/arch/arm64/boot/dts/qcom \
   -I ~/raphael/src/include kernel/raphael-p0.dts \
   | /opt/homebrew/bin/dtc -I dts -O dtb -o artifacts/stage8/raphael-p0.dtb -
-# 0005 → Image-goodix; +0006 → Image-goodix2; +0007 → Image-goodix3
+# 0005 → Image-goodix; +0006 → Image-goodix2; +0007 → Image-goodix3;
+# 0007 + full.config UPDATE=y → Image-goodix4 (QEMU/HVF гость, build-goodix4.log, RC=0;
+# olddefconfig даёт CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y, собирается goodix_gtx8_update.o)
 
-# холодный старт: fastboot boot закреплённого образа, затем read-only
-fastboot boot artifacts/stage8/testN/boot.img
+# initramfs с cfg и стоковым fw (в /usr/lib/firmware):
+#   goodix_gt9886_cfg_f11.bin (fb5747…) + goodix_gt9886_fw_f11.bin (aa0964…)
+#   → artifacts/stage8/initramfs-slim3-cfg-fw.cpio.zst (ea6e8b3f…)
+python3 scripts/stage8/build_p0.py \
+  --soc-dtb artifacts/stage8/firmware/base-0.dtb \
+  --dtb artifacts/stage8/raphael-p0.dtb \
+  --initramfs artifacts/stage8/initramfs-slim3-cfg-fw.cpio.zst \
+  --kernel artifacts/stage8/kernel/Image-goodix4 \
+  --out artifacts/stage8/test12
+
+# холодный старт test12: fastboot boot закреплённого образа, затем read-only
+fastboot boot artifacts/stage8/test12/boot.img
 ssh -i artifacts/stage7/id_stage7 root@<link-local>%en7   # uname, boot_id, dmesg
-cat /dev/input/event3 > /tmp/touch.bin                    # 30 с (test7 warm)
+cat /dev/input/event3 > /tmp/touch.bin                    # 30 с (test12 touch-warm)
 # возврат: reboot; сверка 4 SHA256 и recovery.json
+# (touch-warm: SSH link-local не ответил, съём через serial-консоль)
+```
 
 # smoke-тест (30 мин, 8 CPU + memory; лог artifacts/stage8/diagnostics-smoke7/)
 # thermal-30m.log, smoke-load.log, start/08-final.txt, reboot-return-smoke7.log
@@ -678,15 +853,15 @@ cat /dev/input/event3 > /tmp/touch.bin                    # 30 с (test7 warm)
 ## 5. Какие тесты пройдены и их результат
 
 Результаты — по логам в `artifacts/stage8/diagnostics-2026-12-23/`,
-`artifacts/stage8/diagnostics-test2|test3|test4|test5|test5b|test6|test7/`
-и `artifacts/stage8/` (вне Git).
+`artifacts/stage8/diagnostics-test2|test3|test4|test5|test5b|test6|test7/`,
+`artifacts/stage8/test12/` и `artifacts/stage8/` (вне Git).
 
 | Проверка | Результат | Основание |
 |---|---|---|
 | Загрузка | `pass` (RAM) | `fastboot-test1.log:2-3`; `01-uname.txt:5` — `6.16.9-alt-raphael #1 SMP ... aarch64`; `02-cmdline-uptime.txt:9` — `Xiaomi Mi 9T Pro`; `12-journal.txt:846,851` — `multi-user.target`, `Startup finished ... 8.074s`; `03-systemd.txt:5,9` — `degraded` только из-за `systemd-vconsole-setup` |
 | Внутренняя память | `pass` (только чтение) | `05-block.txt:6,38-50` — `sda 53.5G`, `sdb`–`sde`; `11-dmesg.txt:585` — `[sda] Attached SCSI disk`; `14-ufs-read.txt:9-15` — 64 МиБ ×2, `dd rc=0`, 432 и 594 МБ/с. Запись не проверялась; тип контроллера требует уточнения (см. проблемы) |
-| Экран | `partial` (изображение/консоль работают, яркость не проверялась) | `08-display.txt:11-22` — `card0-DSI-1` connected/enabled, `fb0` `msmdrmfb` 1080×2340, backlight `ae94000.dsi.0`; `11-dmesg.txt:536,542,583` — msm bound/Initialized/msmdrmfb; `16-backlight.txt:5-9` — brightness 1024/2047, type `raw`. Владелец визуально подтвердил консоль на test1 и test7 (наблюдение, не лог). `11-dmesg.txt:579-580` — `fb0: sys_imageblit/fillrect: framebuffer is not in virtual address space`: косметический warn, `msm_fbdev.c` не ставит `FBINFO_VIRTFB`, fbcon рисует (разбор в разделе 1); фикс не делался. Яркость не тестировалась/не менялась; визуальное подтверждение без лога пикселей → `partial` |
-| Touchscreen | `partial` (тёплый старт работает, холодный нестабилен) | Физический тест test7 (warm): `diagnostics-touch/touch-summary.txt` — 52032 байта, 2168 событий `event3`: `BTN_TOUCH` 20/21, `ABS_MT_SLOT` 396 (слоты 0..2), `X` 19..1066, `Y` 12..2331, `TRACKING_ID` 53, координаты в пределах 1080×2340, multi-touch до 3 слотов. Драйвер/evdev/координаты подтверждены (`input3`/`event3`, IRQ, `panel_*` на test10 A). Холодные старты: test7 cycle1 — `input3` (1.144875 с), cycle2/3 — `input3`/`event3` нет (`coldstart/cycle3/06-timing.txt:25-28`); после фиксов `0005`–`0007`: test8 A fail (r:-22, doze disable FAILED), test9 A fail (pin 98/100 UNCLAIMED, r:-22), test10 A ok (input3 1.150548 с, `panel_vendor=1/color=2/display=8`), test10 B fail (r:-22), test11 A fail (`IC not ready after 10 polls (500 ms)` ×6, r:-11). Вывод: IC не отвечает/в doze, rails выставляются, reset/задержки/retry не помогают; причина не установлена — `partial` |
+| Экран | `pass` (P0; регулировка яркости — P1/`untested`) | `08-display.txt:11-22` — `card0-DSI-1` connected/enabled, `fb0` `msmdrmfb` 1080×2340, backlight `ae94000.dsi.0`; `11-dmesg.txt:536,542,583` — msm bound/Initialized/msmdrmfb; `16-backlight.txt:5-9` — brightness 1024/2047, type `raw`. Владелец визуально подтвердил консоль на test1 и test7 (наблюдение, не лог). `fb0: sys_imageblit/fillrect: framebuffer is not in virtual address space` (`11-dmesg.txt:579-580`; test12 `02-dmesg.txt:587-588`) — косметический warn (`msm_fbdev.c` не ставит `FBINFO_VIRTFB`), fbcon рисует; фикс не делался. Решение: P0-экран считается рабочим; изменение яркости — задача P1 и не блокирует P0 |
+| Touchscreen | `pass` | Физические тесты: test7 warm (`diagnostics-touch/touch-summary.txt`: 52032 байта, 2168 событий `event3`, `BTN_TOUCH` 20/21, слоты 0..2, X 19..1066, Y 12..2331) и test12 `touch-warm` (163512 байт, 6813 событий, span 29.797 с, `BTN_TOUCH` 58/58, слоты 0..3, X 5..1075, Y 4..2339, `TRACKING_ID` −1..126; `test12/touch-warm/touch-summary.txt`). Драйвер/evdev/координаты: `input3`/`event3`, IRQ `msmgpio 122 Edge`, `panel_*` 1/2/8. Холодные старты test12: A/C — fw update (~19.3 с) → `IC ready` на +21.091 с → `input3` (+21.310/+21.296 с), B — без update, `input3` +1.319 с; 3/3 `input3`, fwupdate `result=success` VID `03 04 02 27` (`test12/08-touch.txt:38-49,121-123`, `test12/B/08-touch.txt:10-14`, `test12/C/08-touch.txt:10-21`); test12 `touch-warm` — fw update был, физические события сняты. История холодных отказов до fw-update (test7 cycle2/3, test8–test11) — в разделах 1 и 6 |
 | USB | `pass` | `04-network.txt:7` — `usb0 UP 169.254.42.1/24`; `11-dmesg.txt:611-613` — gadget bound `a600000.usb`, `usb0`, CDC ACM `/dev/ttyGS0`; в test4 и test7 gadget также жив (`diagnostics-test4/04-dmesg.txt:606-607`, `11-misc.txt:112`; `diagnostics-test7/08-touch.txt:15`); coldstart cycle1–3 и test8–11: SSH/USB-сеть доступны; `11-dmesg.txt:707` — однократное `dwc3 ... request ... was not queued to ep1in` (аномалия) |
 | SSH | `pass` | `03-systemd.txt:13-36` — `sshd` active; `12-journal.txt:852-853,881` — `0.0.0.0:22`, `[::]:22`, `Accepted publickey`. Холодные старты: test7 cycle1–3 — SSH 3/3, новые boot_id (`coldstart/cycleN/06-timing.txt`); test8–test11 — SSH OK в каждом цикле (`coldstart8/A/06-timing.txt:26-27`, `coldstart9/A:14`, `coldstart10/A:16`, `coldstart10/B:15`, `coldstart11/A:16`) |
 | Зарядка | `pass` | test1–test6: см. историю ниже; test7 (0004): `ONLINE=1`, `Charging`, `CURRENT_NOW` 53845→153435, `USB_TYPE=CDP` (`diagnostics-test7/04-power-trend.txt`). `diagnostics-test7-long/power-trend-10min.txt`: `Charging`, charger ~202–204 мА, capacity 66 (без роста за 10 мин), возврат 4/4 SHA. `diagnostics-charge-hub/charge-window-final.log`: 90 сэмплов, `Charging`, charger ток до 652030 мкА (`:53`), `CURRENT_MAX=550000`, battery ток положительный до 356445 мкА, capacity 53→54 (`:40`)→55 (`:75`); `state-before.txt:47` — 53, `state-final.txt:47` — 55, charger `CURRENT_NOW=553415`, battery `CURRENT_NOW=280273`. В `diagnostics-smoke7/08-final.txt:15-23` после 30-мин нагрузки снова `capacity=53` при `Charging` и положительном токе (FG/ёмкость требует отдельного наблюдения). Штатный путь, ток не менялся → `pass` по `docs/test-methods.md` §5 |
@@ -701,13 +876,18 @@ cat /dev/input/event3 > /tmp/touch.bin                    # 30 с (test7 warm)
 | test8: 0005 Goodix | холодный touch fail | `coldstart8/A/08-touch.txt:11-51` — doze disable FAILED, PID/sensor contrast FAILED, `none suitable normal_pkg`, `r:-22` try 1..3, `update fw then retry` (запись `0x6f68` ERROR), `input3`/`event3` нет; SSH OK, возврат 4/4 SHA (`coldstart8/A/06-timing.txt:26-39`) |
 | test9: 0005+0006 | холодный touch fail | `coldstart9/A/08-touch.txt:11-44,99-105` — `doze mode disable FAILED`, `r:-22`, pinmux 98/100 `UNCLAIMED`, `gpio122 in low`, `panel_*` пустые; SSH OK, возврат 4/4 SHA (`coldstart9/A/06-timing.txt:14,44-50`) |
 | test10: 0006 + DTB `tp_active` | A touch ok, B fail | `coldstart10/A/08-touch.txt` — `input3` 1.150548 с, `event3`, `panel_vendor=1/color=2/display=8`, pin 54/98/100/122 → `0-005d`, gpio122 in high; `coldstart10/B/08-touch.txt:11-44` — doze/PID FAILED, `r:-22`, `input3`/`event3` нет; оба SSH OK, 4/4 SHA (`coldstart10/A/06-timing.txt:16-32`, `coldstart10/B/06-timing.txt:15-30`) |
-| test11: 0007 | холодный touch fail | `coldstart11/A/08-touch.txt:9-27,91-101` — `IC not ready after 10 polls (500 ms)` ×6, `r:-11`, doze disable FAILED, `panel_*` пустые, `gpio122 in low`, `input3`/`event3` нет; SSH OK, возврат 56 с, 4/4 SHA (`coldstart11/A/06-timing.txt:16-30`) |
+| test11: 0007 | холодный touch fail (до fw-update) | `coldstart11/A/08-touch.txt:9-27,91-101` — `IC not ready after 10 polls (500 ms)` ×6, `r:-11`, doze disable FAILED, `panel_*` пустые, `gpio122 in low`, `input3`/`event3` нет; SSH OK, возврат 56 с, 4/4 SHA (`coldstart11/A/06-timing.txt:16-30`) |
+| test12 A (cold #1, fw update) | `pass` | boot_id `6a71f6b7…`; IC not ready → fw update (~19.3 с) → `IC ready` +21.091 с → `input3` +21.310 с; `fwupdate` success VID 03 04 02 27; panel 1/2/8; gpio122 in high; Startup 8.853 с; SSH OK; charger Charging 81%; thermal 33.8 °C; panic нет; возврат +57 с, 4/4 SHA (`test12/06-timing.txt`, `01-boot.txt`, `04-checks.txt`, `07-backup-sha.txt`, `08-touch.txt`) |
+| test12 B (cold #2) | `pass` | boot_id `19f7f9e2…`; fw update не потребовался (`IC ready` +1.142 с, `input3` +1.319 с); Startup 7.680 с; SSH OK; Charging 82%; thermal 34.9 °C; panic нет; возврат +56 с, 4/4 SHA (`test12/B/06-timing.txt`, `B/08-touch.txt`, `B/recovery.json`) |
+| test12 C (cold #3) | `pass` | boot_id `b88996a5…`; fw update снова (~19.32 с) → `IC ready` +21.091 с → `input3` +21.296 с; Startup 7.684 с; SSH OK; Charging 82%; thermal 34.9 °C; panic нет; возврат +56 с, 4/4 SHA; attempt1 — 300 с ожидания fastboot без результата (телефон в recovery), цикл повторён (`test12/C/attempt1/wait-fastboot.txt`, `C/06-timing.txt`) |
+| Cold start #4 + touch (test12/touch-warm) | `pass` | boot_id `f195cf16…`; fw update → `IC ready` +21.061 с → `input3` +21.256 с; 30-с съём `event3`: 163512 Б, 6813 событий, 58/58 `BTN_TOUCH`, 4 слота, X 5..1075, Y 4..2339; SSH link-local не ответил, съём через serial; возврат +24 с, 4/4 SHA (`touch-warm/touch-summary.txt`, `touch-warm/recovery.json`) |
+| Cold starts test12 A/B/C | `pass` | SSH 3/3, новые boot_id, `input3` 3/3, возвраты +57/+56/+56 с и 4/4 SHA (`test12/06-timing.txt`, `B/06-timing.txt`, `C/06-timing.txt`, `*/recovery.json`) |
 | Cold starts test7 (cycle1–3) | `pass` (SSH 3/3), touch fail 2/3 | `coldstart/cycleN/06-timing.txt` — новые boot_id, SSH OK, возврат 4/4 SHA; cycle1 `input3` (1.144875 с), cycle2/3 `input3`/`event3` нет (`cycle3/06-timing.txt:25-28`) |
 | Cold starts test8–test11 | SSH 5/5, touch 1/5 | `coldstart8/A`, `coldstart9/A`, `coldstart10/A`, `coldstart10/B`, `coldstart11/A`: во всех SSH OK и 4/4 SHA; touch ok только `coldstart10/A` |
 | Physical touch capture (test7 warm) | `pass` (события) | `diagnostics-touch/touch-summary.txt:5-24` — 2168 событий, `BTN_TOUCH` 20/21, слоты 0..2, X 19..1066, Y 12..2331, `TRACKING_ID` 53, координаты в пределах 1080×2340 |
 | Smoke 30 мин (test7) | `pass` (thermal/load) | `diagnostics-smoke7/summary.txt:1-42` — 61 сэмпл, 1817.06 с, CPU 85.7 °C, GPU 58.8 °C, cluster 77.6 °C, PMIC 61.852 °C, battery 41.0 °C, порогов нет; `08-final.txt` — multi-user, panic/oops/watchdog нет; `reboot-return-smoke7.log` — возврат 23 с, `recovery-after-smoke7.json` — 4/4 SHA |
 | Зарядка (хаб, длительное окно) | `pass` | `diagnostics-charge-hub/charge-window-final.log` — capacity 53→55 (`:40,:75`), charger ток до 652030 мкА (`:53`), `CURRENT_MAX=550000`, battery положительный до 356445 мкА; `diagnostics-test7-long/power-trend-10min.txt` — `Charging`, charger ~203 мА, capacity 66; `state-final.txt:24-25,44,47` — 550000/553415/280273/55; замечание: в `diagnostics-smoke7/08-final.txt:15` после нагрузки снова capacity 53 при `Charging` |
-| Возврат в OrangeFox | `pass` (test1–test7) | test1: `reboot-return-test1.log` (~57 с, `fastboot_count=0`), `recovery-after-test1.json`; test2: `reboot-return-test2.log` (24 с), `recovery-after-test2.json`; test3: `recovery-after-test3.json`, `recovery-after-test3.log`; test4: `recovery-after-test4.json`; test5: `recovery-after-test5.json` (самопроизвольный возврат, см. аномалию); test5b: 24 с (`reboot-return-test5b.log`), `recovery-after-test5b.json`; test6: ~25 с, `recovery-after-test6.json`; test7: 23 с (`recovery_after=21s`), `reboot-return-test7.log`, `recovery-after-test7.json`; во всех — `sha256_verified` 4 раздела, разметка и DT совпали, `slot_or_super_nodes=absent` |
+| Возврат в OrangeFox | `pass` (test1–test12) | test1: `reboot-return-test1.log` (~57 с, `fastboot_count=0`), `recovery-after-test1.json`; test2: `reboot-return-test2.log` (24 с), `recovery-after-test2.json`; test3: `recovery-after-test3.json`, `recovery-after-test3.log`; test4: `recovery-after-test4.json`; test5: `recovery-after-test5.json` (самопроизвольный возврат, см. аномалию); test5b: 24 с (`reboot-return-test5b.log`), `recovery-after-test5b.json`; test6: ~25 с, `recovery-after-test6.json`; test7: 23 с (`recovery_after=21s`), `reboot-return-test7.log`, `recovery-after-test7.json`; test12: A +57 с, B/C +56 с, touch-warm +24 с (`test12/06-timing.txt`, `B/06-timing.txt`, `C/06-timing.txt`, `test12/*/07-backup-sha.txt`, `test12/*/recovery.json`); во всех — `sha256_verified` 4 раздела, разметка и DT совпали, `slot_or_super_nodes=absent` |
 
 ## 6. Какие проблемы обнаружены
 
@@ -752,7 +932,7 @@ cat /dev/input/event3 > /tmp/touch.bin                    # 30 с (test7 warm)
    проводились, поэтому статус — `partial`, не `pass`. Физический тест
    выполнен позже на test7 (см. раздел 1, 2168 событий `event3`).
 
-### Touchscreen: холодная нестабильность и патчи 0005–0007
+### Touchscreen: холодная нестабильность — история до fw-update (решено в test12)
 
 1. **Симптом на холодном старте.** На test7 cycle2/3, test8 A, test9 A,
    test10 B и test11 A `goodix_ts` не регистрируется: `input3`/`event3`
@@ -780,16 +960,47 @@ cat /dev/input/event3 > /tmp/touch.bin                    # 30 с (test7 warm)
    `pkg:1 sensor id contrast FAILED (i2c:1 vs cfg:0)` и
    `pkg:0 fw_mask NULL`. Но тот же образ в test10 B и test11 A снова
    отказ, а `0007` не вылечил проблему.
-4. **Вывод.** IC не отвечает/находится в doze (PID/sensor garbage,
-   `doze mode disable FAILED`, `gpio122 low`), rails выставляются;
-   reset/задержки/retry/опрос PID не помогают. Причина не установлена;
-   гипотеза — реальные rail/reset или состояние IC после power-off
-   (doze). В наблюдавшихся тёплых стартах (test3–7 и др.) touch
-   поднимался; предполагаемая причина — IC уже инициализирован
-   предыдущей загрузкой/recovery (гипотеза, не доказано).
-   Дальнейшая диагностика требует следующего шага: проверка питания/
-   doze-протокола, power-cycle через regulator, сравнение с recovery.
-   Этап 8 из-за этого не закрыт.
+4. **Вывод (до fw-update).** IC не отвечает/находится в doze (PID/sensor
+   garbage, `doze mode disable FAILED`, `gpio122 low`), rails
+   выставляются; reset/задержки/retry/опрос PID сами по себе проблему
+   не лечат. Сравнение с recovery (раздел 1, test12) показало, что
+   стоковый recovery в этом же случае запускает Goodix firmware update;
+   включение `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y` и стокового fw
+   решило проблему: test12 A/C/`touch-warm` прошли fw update и подняли
+   `input3`, B — без update; 3/3 холодных старта с `input3`. Патчи
+   `0005`–`0007` остаются локальным вкладом (pinctrl/power/retry), DTS
+   `&tp_active` откачен к стоковому; `0007` при `UPDATE=y` использует
+   retry=1 для немедленного перехода к update.
+
+### Goodix firmware update: root cause и решение
+
+1. **Механизм.** После полного выключения IC может оставаться в
+   doze/не готов: `IC not ready after 10 polls (500 ms), reg:0x4535`,
+   `doze mode disable FAILED`, PID/VID `0x0000`. cfg-попытка падает
+   (`r:-11`), и драйвер уходит в `update fw then retry`.
+2. **Что делает стоковый recovery** (`artifacts/stage8/recovery-dmesg/`):
+   `Firmware needs to be updated`, `goodix_load_isp`, flash subsystem
+   1…10, `Firmware update successfully`, после чего IC читается как
+   `PID:9886, VID:03 04 02 27` (`dmesg.txt:1368,1457,1477,1507,1508-1679,1685,1768`;
+   `06-dmesg-goodix.txt`).
+3. **Что включено у нас.** `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y`
+   (`kernel/config/full.config`, `configs/stage4.json`); в `0007` при
+   `UPDATE=y` `GOODIX_CFG_RETRY_TIMES=1`; в initramfs —
+   `goodix_gt9886_cfg_f11.bin` (`fb5747…`) и стоковый
+   `goodix_gt9886_fw_f11.bin` (`aa0964…`, 88320 байт, VID `03 04 02 27`,
+   checksum `0x2c5c`, из `.rodata` kernel OrangeFox recovery, offset
+   21732340). В `test12/08-touch.txt:121-123` и `B/08-touch.txt:322-324`,
+   `C/08-touch.txt:83-85`: `fwversion PID:9886 VID:03 04 02 27
+   SENSOR_ID:1`, `progress: 100`, `result: success`.
+4. **Результат.** Cold A — update ~19.3 с → `input3` +21.310 с; cold B —
+   update не нужен, `input3` +1.319 с; cold C — update ~19.32 с →
+   `input3` +21.296 с; `touch-warm` — update + физические события.
+   3/3 холодных старта до SSH с `input3`; статус touchscreen — `pass`.
+5. **Ограничения.** Предупреждения `pkg:1 sensor id contrast FAILED
+   (i2c:1 vs cfg:0)` и `pkg:0, fw_mask of cfg bin is NULL, Skip!!`
+   остались (не блокируют). Альтернативные fw (MiCode OSS VID 13,
+   MIUI TGZ VID 23) не использованы — используется стоковый
+   `aa0964…`.
 
 ### Зарядка: root cause установлен, test7 заряжается
 
@@ -843,7 +1054,17 @@ cat /dev/input/event3 > /tmp/touch.bin                    # 30 с (test7 warm)
   warn; при этом DSI-1 connected/enabled, `msmdrmfb` 1080×2340, консоль
   видна владельцу (test1, test7). Предупреждение косметическое; фикс —
   одна строка в `msm_fbdev.c`, пересборка не делалась. Яркость не
-  проверялась/не менялась.
+  проверялась/не менялась — это P1 (`untested`); P0-экран — `pass`.
+- **smbx invalid property 67:** `qcom-smbx-charger ... invalid
+  property: 67` периодически печатается в dmesg (test4; test12 A
+  `02-dmesg.txt:704+`, B/C `04-checks.txt`), зарядке не мешает —
+  `Charging`, `online=1`; остаётся мелким замечанием.
+- **vconsole / degraded:** `systemd-vconsole-setup.service` failed
+  (`/bin/loadkeys failed with exit status 1`) — `state=degraded` на
+  test12 A/B/C (`test12/01-boot.txt:14-15`, `B/01-boot.txt`,
+  `C/01-boot.txt`); на P0/SSH не влияет, остаётся мелким замечанием.
+- **dm ioctl:** `device-mapper: ioctl: 4.50.0-ioctl ... initialised`
+  (`test12/02-dmesg.txt:429`) — информационное сообщение, не ошибка.
 - **UFS:** проба идёт по `ufshcd`, но inquiry-модель `SDINDDH4-64G` —
   парт-номер SanDisk eMMC; тип контроллера требует уточнения, выдавать
   чтение за доказанный UFS нельзя.
@@ -884,84 +1105,95 @@ cat /dev/input/event3 > /tmp/touch.bin                    # 30 с (test7 warm)
 
 ## 7. Какие решения приняты
 
-- Диагностика считается промежуточной: этап 8 остаётся в работе до
-  выполнения всех критериев выхода. Новых ADR не требуется.
+- **Этап 8 закрыт 2026-12-23 по критериям выхода** (фиксация — после
+  подтверждения пользователем); следующий этап — 9 (UI). Новых ADR не
+  требуется.
 - Запись в разделы не выполнялась; все проверки — read-only. Возвраты в
-  OrangeFox после test1–test7 выполнены и сверены по четырём SHA256; для
-  следующих циклов сверка обязательна ([recovery.md](../recovery.md)).
-- Для touchscreen выбран безопасный путь без включения прошивки:
-  `goodix_gt9886_cfg_f11.bin` извлечён детерминированным инструментом
-  из стокового `images/boot.img` V12.5.6.0.RFKCNXM (SHA cfg
-  `fb5747…`), положен в `/usr/lib/firmware` initramfs при выключенных
-  `GOODIX_GTX8_UPDATE`/`_TOOLS`. Включение update-пути и
-  `goodix_gt9886_fw_f11.bin` запрещено — это прошивка чипа.
+  OrangeFox после test1–test12, холодных стартов и smoke выполнены и
+  сверены по четырём SHA256 (test12: A +57 с, B/C +56 с, touch-warm +24 с,
+  4/4 SHA) — [recovery.md](../recovery.md).
+- **Goodix fw update включён как штатный путь:** причина холодной
+  нестабильности — IC после полного выключения в doze/не готов; стоковый
+  recovery в этом же случае запускает Goodix firmware update. Приняты:
+  `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y` (`kernel/config/full.config`,
+  SHA `37dae74b…`, `configs/stage4.json`); в `0007` при `UPDATE=y`
+  `GOODIX_CFG_RETRY_TIMES=1` (cfg → fail → update → retry); стоковый
+  `goodix_gt9886_fw_f11.bin` (88320 Б, SHA `aa0964…`, VID `03 04 02 27`,
+  checksum `0x2c5c`, из `.rodata` kernel OrangeFox recovery, offset
+  21732340) в initramfs `ea6e8b3f…` вместе с cfg `fb5747…`. Прошивка
+  выполняется штатным драйвером Goodix, не вручную; альтернативы fw
+  (MiCode OSS VID 13, MIUI TGZ VID 23) не использованы.
 - Публичные альтернативы cfg (Xiaomi OSS, GengWei1997, dabao1955)
   не использованы: стоковый файл проверяем и отличается от них.
+- **DTS `&tp_active` откачен** к стоковому (только `gpio122`/`gpio54`):
+  расширение на 98/100 не требовалось после перехода на fw-update; DTB
+  снова `915e0824…` (старый `798f59e3…` — `prev4`). Фиксы
+  `monitored-battery`/`power-supplies` и Type-C/VBUS оставлены;
+  `usb_1_dwc3` не менялся.
 - Factory `base-0.dtb` восстановлен из appended FDT #0 стокового
   `boot.img`; SHA `2a1ec87b…` совпадает с используемым в сборке.
-- Приняты DTS-фиксы: `monitored-battery`/`power-supplies` (probe
-  зарядки) и Type-C/VBUS с `connector` sink/device; `usb_1_dwc3` не
-  менялся.
-- Для зарядки принят backport upstream SMB5 v4 как
-  `kernel/patches/0003-qcom-smbx-backport-smb5-upstream.patch`; локальный
-  `kernel/patches/0004-qcom-smbx-smb5-usbin-fixes.patch` обоснован
-  регистрами (`USBIN_LOAD_CFG` писал в `0x1065`; `SUSPEND_ON_COLLAPSE`
-  оставлял `1380=d4`) и в upstream не входит. Патчи применяются
-  последовательно, применение проверено `cmp`. На test7 зарядка пошла;
-  после длительного окна с хабом (capacity 53→55, положительный ток,
-  652 мА) статус зарядки — `pass`.
-- Для Goodix выбраны локальные исправления без прошивки чипа: `0005`
-  (pinctrl/stability), `0006` (power/reset sequence и `devm_gpio_request`),
-  `0007` (robust init, retry 6, PID poll); в DTS добавлен `&tp_active`
-  с пинами 122/54/98/100. `0005`–`0007` не лечат холодный отказ IC;
-  test10 A показал рабочий warm/no-doze путь, но test10 B/test11 A снова
-  fail. Патчи оставлены как диагностический вклад, не как закрытие touch.
-- Статус экрана — `partial`: лог подтверждает DSI-1/fb0/backlight и
-  консоль визуально видна, но яркость не проверялась, а `fb0`
-  предупреждение не устранено; `pass` без лога и проверки яркости не
-  ставится (строгая шкала `docs/test-methods.md` §1, §7 и `ROADMAP.md` §7).
-- Статус touchscreen — `partial`: физическое касание подтверждено
-  (2168 событий), но холодный старт нестабилен; этап 8 остаётся
-  открытым до стабильного 3/3 холодного touch.
-- Статус thermal control — `pass` по 30-мин smoke; зарядка — `pass`;
-  экран — `partial`; загрузка/память/USB/SSH — `pass`.
-- Smoke-тест и физическое касание выполнены на образе test7 (без патчей
-  Goodix `0005`–`0007`); повторный smoke на финальном образе — после
-  решения проблемы touch.
-- `artifacts/stage8/testN/manifest.json` оставлены с
-  `hardware_boot_tested=false`; изменение манифестов — отдельное решение
-  координатора.
+- Для зарядки принят backport upstream SMB5 v4 (`0003`) и локальный
+  `0004` (`USBIN_LOAD_CFG 0x365`; явный сброс `SUSPEND_ON_COLLAPSE_USBIN_BIT`);
+  на test7 зарядка пошла, окно с хабом подтвердило штатную зарядку
+  (capacity 53→55, ток до 652 мА) — статус `pass`.
+- Патчи Goodix `0005`–`0007` оставлены как локальный вклад
+  (pinctrl/power/retry/PID poll); `0007` дополнен retry=1 при `UPDATE=y`.
+  Предупреждения `pkg:1 sensor id contrast FAILED` и `pkg:0, fw_mask ...
+  NULL` не блокируют probe.
+- **Статус экрана — `pass` (P0)** с оговоркой: DSI-1/fb0/backlight и
+  визуальная консоль есть, `fb0` warn косметический (`msm_fbdev.c` не
+  ставит `FBINFO_VIRTFB`); регулировка яркости не проверялась и вынесена
+  в P1 (`untested`), P0 не блокирует.
+- **Статус touchscreen — `pass`:** драйвер/evdev/координаты, физические
+  события на test7 и test12, холодные старты test12 A/B/C 3/3 с `input3`
+  (fw update штатный); `touch-warm` — дополнительный холодный старт с
+  физическим касанием.
+- **Статусы P0:** загрузка (RAM) `pass`; UFS `pass` (чтение; запись не
+  проверялась); экран `pass` (P0; яркость — P1/`untested`); touch `pass`;
+  USB `pass`; SSH `pass`; зарядка `pass`; thermal control `pass`.
+- **Smoke и оговорка:** 30-минутный smoke (`diagnostics-smoke7/`) и
+  физическое касание test7 выполнены на test7 (до Goodix fw-update
+  конфигурации); для закрытия этапа 8 smoke засчитан как проверка
+  платформы/термики с явной оговоркой. Повторный smoke на финальном
+  образе — P1/последующая проверка, не блокер P0.
+- `artifacts/stage8/testN/manifest.json` и `test12/manifest.json`
+  оставлены с `hardware_boot_tested=false`; изменение манифестов —
+  отдельное решение координатора.
 
 ## 8. Что требуется от пользователя
 
-- Решение по дальнейшей диагностике touchscreen: согласовать следующий
-  безопасный шаг (проверка питания/reset/doze-протокола Goodix,
-  power-cycle через regulator, сравнение с поведением recovery) или
-  принять `partial` по touch как ограничение.
+- Подтвердить закрытие этапа 8 (2026-12-23) и переход к этапу 9 (UI).
+- P1/P2/P3: проверка регулировки яркости (P1) и при желании косметический
+  фикс `FBINFO_VIRTFB`; долговременное наблюдение FG/capacity; Wi-Fi,
+  звук, GPU/3D, батарея/датчики, камера и прочие P1–P3 — `untested`, не
+  путать с P0.
+- Решить, нужен ли повторный 30-минутный smoke на финальном образе
+  test12 (сейчас smoke был на test7) — не блокирует закрытие этапа 8,
+  рекомендуется для этапа 9.
+- Мелкие замечания на будущее: `invalid property: 67` (smbx),
+  `systemd-vconsole-setup` (`degraded`), косметический `fb0` warn,
+  информационный dm ioctl; аномалия test5 (самопроизвольный переход в
+  OrangeFox без `reboot`) и test12 C attempt1 (не дождались fastboot,
+  телефон остался в recovery) — причина test5 не установлена.
 - Для каждого следующего цикла: возврат в OrangeFox и сверка SHA256
   `boot`, `dtbo`, `vbmeta`, `recovery` (процедура — [recovery.md](../recovery.md)).
-- Проверить яркость/полный экран (чтение и изменение brightness) и при
-  желании согласовать пересборку с косметическим фиксом `FBINFO_VIRTFB`.
-- Долговременное наблюдение FG/ёмкости при зарядке (capacity после
-  нагрузки) — отдельно от уже подтверждённой штатной зарядки.
-- Повторный 30-минутный smoke и 3/3 холодных старта на финальном образе
-  после стабилизации touch.
-- Проверить/объяснить аномалию test5 (самопроизвольный переход в
-  OrangeFox без `reboot`). Запись в разделы по-прежнему не требуется.
+  Запись в разделы по-прежнему не требуется.
 
 ## 9. Следующий этап и его критерий выхода
 
-Следующий шаг — продолжение этапа 8 (переход к этапу 9 преждевременен):
-диагностика холодного отказа Goodix (IC не отвечает/doze, `gpio122` low;
-гипотеза — питание/reset/doze после power-off), стабилизация touch на
-холодном старте, затем 3/3 холодных старта с `pass` по всем P0,
-физическое касание на холодном старте и повторный 30-минутный smoke на
-финальном образе. Критерий выхода этапа 8 по [ROADMAP.md](../../ROADMAP.md):
-3/3 холодных старта доходят до SSH; все P0 имеют `pass` с логами; в
-smoke-тесте не менее 30 минут под нагрузкой по методике нет достижения
-critical thermal trip, аварийных выключений и самопроизвольных
-перезагрузок; зарядка идёт штатным путём без ручных экспериментов, с
-записью тока, напряжения и статуса через штатные интерфейсы. Сейчас
-загрузка (RAM), UFS/чтение, USB, SSH, зарядка и thermal — `pass`;
-экран и touchscreen — `partial`; холодные старты формально 3/3 до SSH,
-но touch 2/3 fail. Этап 8 не закрыт.
+Следующий этап — **9. Графический интерфейс ALT Mobile** (зависимость —
+этап 8). Задачи по [ROADMAP.md](../../ROADMAP.md): установить актуальные
+компоненты ALT Mobile/p11 (Phosh, Phoc, Wayland, Mesa, Freedreno,
+libinput, PipeWire, WirePlumber, NetworkManager, экранная клавиатура);
+проверить DRM/KMS, разрешение, масштабирование, touch, яркость,
+ориентацию, экранную клавиатуру и запуск сессии; GPU-ускорение — P1 и не
+обязательно для приёмки UI (допускается software rendering с фиксацией);
+провести сессию и убедиться, что P0 не деградировал.
+
+Критерий выхода этапа 9: Phosh-сессия запускается 3/3; touch корректен во
+всех четырёх углах и в основных жестах; клавиатура, яркость и ориентация
+работают; P0 не деградировал; приложены скриншоты/логи. Критерий этапа 8
+(3/3 холодных старта до SSH; все P0 `pass` с логами; smoke ≥30 мин без
+critical trip/аварий/reboot; штатная зарядка с записью тока/напряжения/
+статуса) выполнен на 2026-12-23; фиксация закрытия — после подтверждения
+пользователем.

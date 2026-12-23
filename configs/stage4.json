@@ -19,7 +19,7 @@
     "size_bytes": 224873
   },
   "inputs": {
-    "kernel/config/full.config": "2ed85d685dc94f6448f5f6bbc241c5cd6ec5e9d6276dd8f122282c74edc6d646",
+    "kernel/config/full.config": "37dae74bcbc0fd255d60e959f1e36ffdf9dbdbf37d596b47190aff2acef9b819",
     "kernel/config/ram.config": "74de1674ea8f84cd535d27c0f32bdf33d502d6049c58159011c7487f58dc6b2a",
     "kernel/config/qemu-test.config": "7c8b0ed1d0de77c6db752b5b6ceef90751ab56de75fbf6f85937906684c96042",
     "kernel/raphael-ram.dts": "e465e03d8118d0a3f46d33ac220897013c171f8a91d9557675448390e1301baf",

@@ -1,8 +1,9 @@
 # Ядро и Device Tree raphael
 
 Дата проверки: 2026-12-22 (дополнено 2026-12-23). Статус этапа 4: критерий выхода для сборки
-выполнен. Это результат сборки, а не доказательство загрузки на телефоне.
-На устройстве собранные ядро и DTB ещё не запускались.
+выполнен. Это результат сборки, а не доказательство загрузки на телефоне;
+на этапе 8 собранные ядро и DTB проверялись на устройстве (RAM-загрузка),
+см. [reports/stage-8.md](reports/stage-8.md).
 
 ## Источник
 
@@ -33,9 +34,10 @@ SHA256
 `8eff6d86c6909418485d90614e25c8873d9e84c56effbc5a945ee859ddf4d788`.
 Поверх неё через `merge`/`olddefconfig` применён
 [full.config](../kernel/config/full.config): `LOCALVERSION=-alt-raphael`,
-`DEBUG_INFO_NONE`, выключены Goodix update/tools и legacy `USB_ETH`,
-включены configfs ACM/ECM. Полный вариант — для модулей, UFS и будущей
-RPM-упаковки.
+`DEBUG_INFO_NONE`, включён `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y`
+(для штатного обновления firmware Goodix на этапе 8; tools выключены),
+выключены legacy `USB_ETH`, включены configfs ACM/ECM. Полный вариант —
+для модулей, UFS и будущей RPM-упаковки.
 
 [ram.config](../kernel/config/ram.config) — самостоятельная минимальная
 конфигурация для первой пробы ALT в ОЗУ: без `BLOCK`, UFS, модулей,
@@ -115,16 +117,33 @@ STAGE4_OUT=~/raphael/kbuild JOBS=4 \
 `devm_gpio_request`, последовательность reset/rail с паузами 10/5 мс и
 300 мс, power-off settle, retry через power-cycle, проверка rc doze) и
 `0007-goodix-ts-robust-init.patch` (паузы 50/20/50 мс, reset 20/300 мс,
-retry 6 с backoff 200–1000 мс, опрос PID 10×50 мс). В
-`kernel/raphael-p0.dts` добавлен оверлей
-`&tp_active { pins = "gpio122", "gpio54", "gpio98", "gpio100"; };`
-(DTB `798f59e3…`; ядра `Image-goodix`/`goodix2`/`goodix3`). Результат
-смешанный: test10 A (0006 + DTB `tp_active`) поднял touch, но test8 A,
-test9 A, test10 B и test11 A падают на холодном старте (`IC not ready`,
-`r:-11`, doze disable FAILED, `gpio122` low); причина не установлена,
-патчи локальные (в upstream не отправлялись) и оставлены как
-диагностический вклад. Подробности — в
-[reports/stage-8.md](reports/stage-8.md).
+retry 6 с backoff 200–1000 мс, опрос PID 10×50 мс; при
+`CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y` —
+`GOODIX_CFG_RETRY_TIMES=1`, чтобы после отказа cfg сразу запускался
+firmware update; SHA256 патча `55fa0ce3…`). В `kernel/raphael-p0.dts`
+оверлей `&tp_active { pins = "gpio122", "gpio54", "gpio98", "gpio100";
+};` добавлялся для test10/test11, но **откачен** к стоковому (только
+`gpio122`/`gpio54`), DTB снова `915e0824…` (старый `798f59e3…` —
+`artifacts/stage8/raphael-p0.dtb.prev4`).
+
+Итог этапа 8: холодная нестабильность Goodix решена штатным firmware
+update. Стоковый recovery в том же случае (IC не готов/doze) печатает
+`Firmware needs to be updated`, `goodix_load_isp`, flash subsystem 1…10,
+`Firmware update successfully` (`artifacts/stage8/recovery-dmesg/`).
+Включены `CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y`
+(`kernel/config/full.config` SHA256 `37dae74b…`,
+`configs/stage4.json` обновлён; `olddefconfig` даёт `UPDATE=y`, в логе
+сборки собирается `goodix_gtx8_update.o`,
+`artifacts/stage8/kernel/build-goodix4.log:57,153`, `RC=0`) и стоковый
+`goodix_gt9886_fw_f11.bin` (88320 Б, SHA256
+`aa09641ea29d090d4a726eced20d0c206ae5f5a13ef98335353bbf50c6744d36`,
+VID `03 04 02 27`, checksum `0x2c5c`, из `.rodata` kernel OrangeFox
+recovery offset 21732340) в initramfs `ea6e8b3f…` вместе с cfg
+`fb5747…`. На test12 cold A/C прошли fw update (~19.3 с) и подняли
+`input3`, cold B — без update; 3/3 холодных старта с `input3`,
+физическое касание снято на `touch-warm` (6813 событий `event3`).
+Прежние результаты test8–test11 (IC не отвечает/doze без update-пути)
+остаются историей. Подробности — в [reports/stage-8.md](reports/stage-8.md).
 
 Компиляция дала 16 предупреждений, все в downstream-коде Goodix и
 `drivers/power/supply/qcom_fg.c` (missing prototypes, VLA); `WARNING:
@@ -162,11 +181,13 @@ modpost` не было. Дополнительно Kconfig сообщил о 9 �
 
 ## Ограничения и далее
 
-- Это не доказательство загрузки: ядро и DTB ещё не передавались телефону.
-  Для следующего запуска нужно отдельное явное согласие по ADR-0005.
-- UFS, модули и обычный (не RAM) DTB собраны, но на устройстве не
-  проверялись; RAM-вариант также не запускался.
+- Сборка проверена воспроизводимостью; на устройстве ядро и DTB
+  проверялись на этапе 8 (RAM-загрузки, `fastboot boot`), запись в
+  разделы не выполнялась. Для записи нужно отдельное явное согласие по
+  ADR-0005.
+- UFS, модули и обычный (не RAM) DTB собраны; на устройстве проверялось
+  чтение UFS (запись не проверялась).
 - Заготовка RPM-пакетов ядра ALT остаётся отдельной задачей этапа 11:
   текущие артефакты пригодны как вход для SPEC.
-- Дальше — этап 5: минимальный консольный rootfs и проверка systemd в
-  QEMU; нативный Linux aarch64 для приёмки по ADR-0002 всё ещё нужен.
+- Дальше — этап 9 (UI, Phosh); см. [ROADMAP.md](../ROADMAP.md) и
+  [reports/stage-8.md](reports/stage-8.md).

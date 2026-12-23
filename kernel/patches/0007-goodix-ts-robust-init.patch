@@ -3,7 +3,9 @@ Goodix GT9886 robust power/reset init for cold boot:
   20 ms, reset low 20 ms, reset release wait 300 ms; keep DTS
   power-on-delay-us and enforce at least 50 ms off settle
 - retry cfg/hw init up to 6 times with a full power cycle and linear
-  backoff (200 ms * attempt) between attempts
+  backoff (200 ms * attempt) between attempts; with
+  CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE=y retry once to match the stock
+  flow so the firmware-update module starts immediately after a failure
 - poll the PID register (up to 10 x 50 ms) before cfg matching and wait
   until it answers with the hw_pid from the first cfg package; log the
   number of polls and time on success/failure
@@ -62,12 +64,17 @@ Source tree: downstream 6.16.9 with 0003/0004/0005/0006 applied.
  int pre_event;
 --- a/drivers/input/touchscreen/goodix_driver_gt9886/goodix_cfg_bin.c
 +++ b/drivers/input/touchscreen/goodix_driver_gt9886/goodix_cfg_bin.c
-@@ -1,20 +1,69 @@
+@@ -1,20 +1,74 @@
  #include "goodix_cfg_bin.h"
  #include <drm/msm_drm_notify.h>
  
 -#define GOODIX_CFG_RETRY_TIMES		3
++#ifdef CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE
++/* Stock firmware-update flow: one cfg attempt, then update the IC firmware. */
++#define GOODIX_CFG_RETRY_TIMES		1
++#else
 +#define GOODIX_CFG_RETRY_TIMES		6
++#endif
 +#define GOODIX_CFG_RETRY_PAUSE_MS	200	/* linear backoff per retry attempt */
 +#define GOODIX_IC_READY_POLL_TIMES	10	/* pid polls before giving up */
 +#define GOODIX_IC_READY_POLL_MS		50	/* delay between pid polls */
